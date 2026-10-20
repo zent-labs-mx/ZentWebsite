@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.uid == 'owm7v8tpMdVV7zhMREuMgdTkr8D2'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function validProduct(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'shortDescription', 'description', 'categoryId',
+          'saleType', 'status', 'featured', 'isNew', 'sortOrder',
+          'allowColorCustomization', 'searchPrefixes', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.slug is string && data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && data.categoryId is string
+        && data.saleType in ['fixed', 'quote']
+        && data.status in ['draft', 'published', 'hidden']
+        && data.featured is bool && data.isNew is bool
+        && data.sortOrder is int && data.sortOrder >= 0
+        && data.allowColorCustomization is bool
+        && data.searchPrefixes is list && data.searchPrefixes.size() <= 200
+        && data.updatedAt == request.time
+        && ((data.saleType == 'quote' && !('price' in data))
+          || (data.saleType == 'fixed' && data.price is number && data.price >= 0));
+    }
+
+    match /admins/{uid} {
+      // Users may verify only their own UID document. No client can grant or edit roles.
+      allow get: if isSignedIn()
+        && request.auth.uid == uid
+        && uid == 'owm7v8tpMdVV7zhMREuMgdTkr8D2';
+      allow list, create, update, delete: if false;
+    }
+
+    match /products/{productId} {
+      // Public storefront queries must constrain results to status == 'published'.
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && validProduct(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() && validProduct(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // Explicit default deny for all other collections and documents.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

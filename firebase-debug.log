@@ -1,0 +1,102 @@
+[debug] [2026-10-20T01:04:09.677Z] ----------------------------------------------------------------------
+[debug] [2026-10-20T01:04:09.680Z] Command:       G:\Instalaciones 2TB HDD\Apps de desarrollo\Node js\node.exe C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js projects:list --json
+[debug] [2026-10-20T01:04:09.680Z] CLI Version:   14.26.0
+[debug] [2026-10-20T01:04:09.680Z] Platform:      win32
+[debug] [2026-10-20T01:04:09.680Z] Node Version:  v22.16.0
+[debug] [2026-10-20T01:04:09.681Z] Time:          Mon Oct 19 2026 19:04:09 GMT-0600 (hora estándar central)
+[debug] [2026-10-20T01:04:09.681Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-10-20T01:04:09.683Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-10-20T01:04:09.881Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-10-20T01:04:09.882Z] > authorizing via signed-in user (techandbytesqro@gmail.com)
+[debug] [2026-10-20T01:04:09.884Z] Checked if tokens are valid: false, expires at: 1763970021035
+[debug] [2026-10-20T01:04:09.884Z] Checked if tokens are valid: false, expires at: 1763970021035
+[debug] [2026-10-20T01:04:09.884Z] > refreshing access token with scopes: []
+[debug] [2026-10-20T01:04:09.885Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-10-20T01:04:09.885Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-10-20T01:04:09.892Z] *** [apiv2] error from fetch(https://firebase-public.firebaseio.com/cli.json, {"headers":{},"method":"GET"}): FetchError: request to https://firebase-public.firebaseio.com/cli.json failed, reason: getaddrinfo ENOTFOUND firebase-public.firebaseio.com
+[warn] !  Unable to fetch the CLI MOTD and remote config. This is not a fatal error, but may indicate an issue with your network connection. 
+[debug] [2026-10-20T01:04:09.892Z] Failed to fetch MOTD FirebaseError: Failed to make request to https://firebase-public.firebaseio.com/cli.json
+[debug] [2026-10-20T01:04:09.892Z] *** [apiv2] error from fetch(https://www.googleapis.com/oauth2/v3/token, {"headers":{},"method":"POST","body":{"_overheadLength":545,"_valueLength":212,"_valuesToMeasure":[],"writable":false,"readable":true,"dataSize":0,"maxDataSize":2097152,"pauseStreams":true,"_released":true,"_streams":[],"_currentStream":null,"_insideLoop":false,"_pendingNext":false,"_boundary":"--------------------------cb66db294215e43b23bf072d","_events":{},"_eventsCount":1}}): FetchError: request to https://www.googleapis.com/oauth2/v3/token failed, reason: getaddrinfo ENOTFOUND www.googleapis.com
+[error] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[debug] [2026-10-20T01:04:09.892Z] Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+[debug] [2026-10-20T01:04:09.919Z] FirebaseError: Authentication Error: Your credentials are no longer valid. Please run firebase login --reauth
+
+For CI servers and headless environments, generate a new token with firebase login:ci
+    at invalidCredentialError (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\auth.js:167:12)
+    at refreshTokens (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\auth.js:591:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async getAccessToken (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:42:18)
+    at async Client.addAuthHeader (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:169:21)
+    at async Client.request (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\apiv2.js:120:34)
+    at async getProjectPage (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\management\projects.js:279:17)
+    at async getFirebaseProjectPage (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\management\projects.js:296:23)
+    at async listFirebaseProjects (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\management\projects.js:327:29)
+    at async Command.actionFn (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\commands\projects-list.js:51:20)
+[error] 
+[error] Error: Failed to list Firebase projects. See firebase-debug.log for more info.
+[debug] [2026-10-20T01:04:10.242Z] Error: EPERM: operation not permitted, open 'C:\Users\carlo\.config\configstore\firebase-tools.json.920041153'
+    at Object.openSync (node:fs:562:18)
+    at Function.writeFileSync [as sync] (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\write-file-atomic\index.js:205:13)
+    at set all (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:61:20)
+    at Configstore.delete (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:101:12)
+    at process.<anonymous> (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\cli.js:65:45)
+    at process.emit (node:events:530:35)
+    at process.exit (node:internal/process/per_thread:194:15)
+    at Timeout._onTimeout (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\errorOut.js:20:17)
+    at listOnTimeout (node:internal/timers:588:17)
+    at process.processTimers (node:internal/timers:523:7)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-10-20T01:04:55.628Z] ----------------------------------------------------------------------
+[debug] [2026-10-20T01:04:55.630Z] Command:       G:\Instalaciones 2TB HDD\Apps de desarrollo\Node js\node.exe C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js emulators:exec --only auth,firestore --project demo-zent-rules node scripts/test-firestore-rules.mjs
+[debug] [2026-10-20T01:04:55.631Z] CLI Version:   14.26.0
+[debug] [2026-10-20T01:04:55.631Z] Platform:      win32
+[debug] [2026-10-20T01:04:55.631Z] Node Version:  v22.16.0
+[debug] [2026-10-20T01:04:55.631Z] Time:          Mon Oct 19 2026 19:04:55 GMT-0600 (hora estándar central)
+[debug] [2026-10-20T01:04:55.631Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-10-20T01:04:55.633Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-10-20T01:04:55.831Z] Error: EPERM: operation not permitted, open 'C:\Users\carlo\.config\configstore\firebase-tools.json.1070104195'
+    at Object.openSync (node:fs:562:18)
+    at Function.writeFileSync [as sync] (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\write-file-atomic\index.js:205:13)
+    at set all (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:61:20)
+    at Configstore.set (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:91:12)
+    at session (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:187:39)
+    at emulatorSession (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:163:12)
+    at trackEmulator (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:82:21)
+    at Command.<anonymous> (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\command.js:93:48)
+    at Command.listener [as _actionHandler] (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\commander\index.js:413:31)
+    at Command._parseCommand (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\commander\index.js:914:14)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-10-20T01:04:55.831Z] Error: EPERM: operation not permitted, open 'C:\Users\carlo\.config\configstore\firebase-tools.json.2814184475'
+    at Object.openSync (node:fs:562:18)
+    at Function.writeFileSync [as sync] (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\write-file-atomic\index.js:205:13)
+    at set all (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:61:20)
+    at Configstore.set (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:91:12)
+    at session (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:187:39)
+    at emulatorSession (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:163:12)
+    at trackEmulator (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\track.js:82:21)
+    at C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\command.js:142:53
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-10-20T01:04:55.836Z] *** [apiv2] error from fetch(https://firebase-public.firebaseio.com/cli.json, {"headers":{},"method":"GET"}): FetchError: request to https://firebase-public.firebaseio.com/cli.json failed, reason: getaddrinfo ENOTFOUND firebase-public.firebaseio.com
+[warn] !  Unable to fetch the CLI MOTD and remote config. This is not a fatal error, but may indicate an issue with your network connection. 
+[debug] [2026-10-20T01:04:55.837Z] Failed to fetch MOTD FirebaseError: Failed to make request to https://firebase-public.firebaseio.com/cli.json
+[debug] [2026-10-20T01:04:56.116Z] Error: EPERM: operation not permitted, open 'C:\Users\carlo\.config\configstore\firebase-tools.json.3006697265'
+    at Object.openSync (node:fs:562:18)
+    at Function.writeFileSync [as sync] (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\write-file-atomic\index.js:205:13)
+    at set all (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:61:20)
+    at Configstore.delete (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\node_modules\configstore\index.js:101:12)
+    at process.<anonymous> (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\cli.js:65:45)
+    at process.emit (node:events:530:35)
+    at process.exit (node:internal/process/per_thread:194:15)
+    at Timeout._onTimeout (C:\Users\carlo\AppData\Roaming\npm\node_modules\firebase-tools\lib\errorOut.js:20:17)
+    at listOnTimeout (node:internal/timers:588:17)
+    at process.processTimers (node:internal/timers:523:7)

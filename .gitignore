@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+.vercel
+
+# Firebase Admin SDK service-account credentials (never commit or bundle)
+*-firebase-adminsdk-*.json
+firebase-adminsdk-*.json
+service-account*.json
