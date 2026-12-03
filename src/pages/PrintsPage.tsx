@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Search, Sparkles, X, LoaderCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { productCategories, getCategoryLabel } from '../data/categories'
+import { getCategories, type ProductCategory } from '../services/categories'
 import { ProductCard } from '../components/ProductCard'
 import { SectionEyebrow } from '../components/SectionEyebrow'
 import { getNextPublishedProducts, logPublicCatalogError, publicCatalogErrorMessage, subscribePublishedProducts, type ProductCursor } from '../services/products'
@@ -20,6 +20,9 @@ export function PrintsPage() {
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('todos')
   const [sortBy, setSortBy] = useState<SortOption>('featured')
+  const [categories, setCategories] = useState<ProductCategory[]>([])
+
+  useEffect(() => { void getCategories().then(setCategories).catch(() => setCategories([])) }, [])
 
   useEffect(() => {
     setIsLoading(true)
@@ -46,7 +49,7 @@ export function PrintsPage() {
     return products.filter((product) => {
       const matchesCategory = activeCategory === 'todos'
         || (activeCategory === 'destacados' ? product.featured : product.categoryId === activeCategory)
-      const searchableText = `${product.name} ${product.shortDescription} ${product.description} ${product.sku ?? ''} ${getCategoryLabel(product.categoryId)}`.toLocaleLowerCase('es-MX')
+      const searchableText = `${product.name} ${product.shortDescription} ${product.description} ${product.sku ?? ''} ${categories.find((category) => category.id === product.categoryId)?.label ?? product.categoryId}`.toLocaleLowerCase('es-MX')
       return matchesCategory && (!normalizedQuery || searchableText.includes(normalizedQuery))
     }).sort((a, b) => {
       if (sortBy === 'price-asc') return (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER)
@@ -54,7 +57,7 @@ export function PrintsPage() {
       if (sortBy === 'recent') return (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0)
       return Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder
     })
-  }, [products, activeCategory, query, sortBy])
+  }, [products, activeCategory, query, sortBy, categories])
 
   async function loadMore() {
     if (!cursor || isLoadingMore) return
@@ -70,7 +73,7 @@ export function PrintsPage() {
     } finally { setIsLoadingMore(false) }
   }
 
-  const currentCategory = productCategories.find((category) => category.id === activeCategory)
+  const currentCategory = categories.find((category) => category.id === activeCategory)
   const resultTitle = activeCategory === 'todos' ? 'Todos los productos' : activeCategory === 'destacados' ? 'Selección ZENT' : currentCategory?.label ?? 'Todos los productos'
 
   return (
@@ -82,13 +85,13 @@ export function PrintsPage() {
       <section className="catalog-explore catalog-shop" id="catalogo" aria-labelledby="catalog-heading"><div className="page-shell catalog-inner">
         <label className="catalog-search catalog-search-prominent"><Search size={21} aria-hidden="true" /><span className="sr-only">Buscar productos por nombre o descripción</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar productos..." />{query && <button type="button" className="search-clear" aria-label="Limpiar búsqueda" onClick={() => setQuery('')}><X size={18} /></button>}</label>
         <div className="category-list category-scroll" role="group" aria-label="Filtrar productos por categoría" tabIndex={0}>
-          {[{ id: 'todos', label: 'Todo' }, { id: 'destacados', label: 'Destacados' }, ...productCategories].map((category) => <button key={category.id} type="button" className={`category-filter${activeCategory === category.id ? ' is-selected' : ''}`} aria-pressed={activeCategory === category.id} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}
+          {[{ id: 'todos', label: 'Todo' }, { id: 'destacados', label: 'Destacados' }, ...categories].map((category) => <button key={category.id} type="button" className={`category-filter${activeCategory === category.id ? ' is-selected' : ''}`} aria-pressed={activeCategory === category.id} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}
         </div>
         <div className="catalog-results catalog-toolbar"><div className="catalog-results-title"><h2 id="catalog-heading">{resultTitle}</h2><span>{visibleProducts.length} {visibleProducts.length === 1 ? 'producto' : 'productos'}{hasMore ? '+' : ''}</span></div><label className="sort-control"><span>Ordenar por</span><select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortOption)} aria-label="Ordenar productos">{Object.entries(sortLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label></div>
         {isLoading && <p className="catalog-state" role="status"><LoaderCircle className="admin-spinner" size={18} /> Cargando catálogo…</p>}
         {error && <p className="catalog-error" role="alert">{error}</p>}
         {!isLoading && !error && visibleProducts.length > 0 && <p className="catalog-demo-note">Precios de ejemplo · sujetos a confirmación</p>}
-        {!isLoading && !error && visibleProducts.length > 0 && <div className="catalog-grid">{visibleProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} featured={product.featured} />)}</div>}
+        {!isLoading && !error && visibleProducts.length > 0 && <div className="catalog-grid">{visibleProducts.map((product, index) => <ProductCard key={product.id} product={product} index={index} featured={product.featured} categoryLabel={categories.find((category) => category.id === product.categoryId)?.label} />)}</div>}
         {!isLoading && !error && products.length === 0 && <div className="catalog-empty" role="status"><span>CATÁLOGO EN PREPARACIÓN</span><h3>Pronto habrá nuevas piezas para descubrir.</h3><p>Si tienes una idea, podemos explorarla contigo.</p><Link to="/3dprints/personalizados" className="text-link">Solicitar una cotización <ArrowRight size={15} /></Link></div>}
         {!isLoading && !error && products.length > 0 && visibleProducts.length === 0 && <div className="catalog-empty" role="status"><span>SIN RESULTADOS</span><h3>Prueba con otro nombre o categoría.</h3><div><button type="button" className="button button-dark" onClick={() => { setQuery(''); setActiveCategory('todos') }}>Limpiar filtros</button><Link to="/3dprints/personalizados" className="text-link">Explorar personalizados <ArrowRight size={15} /></Link></div></div>}
         {hasMore && <div className="catalog-load-more"><button className="button button-outline" type="button" onClick={() => void loadMore()} disabled={isLoadingMore}>{isLoadingMore ? 'Cargando…' : 'Ver más productos'} <ArrowRight size={16} /></button></div>}

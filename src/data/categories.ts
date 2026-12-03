@@ -3,13 +3,16 @@ export interface ProductCategory {
   label: string
 }
 
-/** Current catalog taxonomy; a Firestore categories collection can replace this later. */
+/** Fallback taxonomy and seed records used when the Firestore categories collection is empty. */
 export const productCategories: ProductCategory[] = [
-  { id: 'juguetes', label: 'Juguetes y figuras' },
-  { id: 'accesorios', label: 'Accesorios' },
-  { id: 'hogar', label: 'Hogar y organización' },
-  { id: 'regalos', label: 'Llaveros y regalos' },
+  { id: 'organizacion-oficina', label: 'Organización y oficina' },
+  { id: 'hogar-decoracion', label: 'Hogar y decoración' },
   { id: 'personalizados', label: 'Personalizados' },
+  { id: 'accesorios-soportes', label: 'Accesorios y soportes' },
+  { id: 'gaming-cultura-pop', label: 'Gaming y cultura pop' },
+  { id: 'halloween-temporada', label: 'Halloween y temporada' },
+  { id: 'accesorios-personales', label: 'Accesorios personales' },
+  { id: 'ikea-skadis', label: 'IKEA SKÅDIS' },
 ]
 
 export function getCategoryLabel(categoryId: string): string {

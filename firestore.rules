@@ -51,6 +51,26 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['label', 'active', 'sortOrder', 'createdAt', 'updatedAt'])
+        && request.resource.data.label is string && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 60
+        && request.resource.data.active is bool
+        && request.resource.data.sortOrder is int && request.resource.data.sortOrder >= 0
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasAll(['label', 'active', 'sortOrder', 'createdAt', 'updatedAt'])
+        && request.resource.data.label is string && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 60
+        && request.resource.data.active is bool
+        && request.resource.data.sortOrder is int && request.resource.data.sortOrder >= 0
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // Explicit default deny for all other collections and documents.
     match /{document=**} {
       allow read, write: if false;

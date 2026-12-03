@@ -235,7 +235,7 @@ async function assertUnique(field: 'slug' | 'skuNormalized', value: string, exce
   }
 }
 
-function buildProductData(input: ProductInput, forUpdate: boolean) {
+export function buildProductData(input: ProductInput, forUpdate: boolean) {
   const name = input.name.trim()
   const slug = input.slug.trim()
   const sku = input.sku.trim().toUpperCase()

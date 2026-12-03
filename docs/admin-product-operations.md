@@ -49,27 +49,27 @@ También puedes abrir el enlace de creación que Firestore incluye en el error d
 
 ## Plantilla CSV
 
-Desde Panel → Productos → **Importar productos CSV**, descarga `zent-plantilla-productos.csv`. Tiene codificación UTF-8 con BOM, separador `;` y una fila demostrativa que se omite automáticamente. Se puede abrir en Excel o Google Sheets. La importación acepta separador coma o punto y coma, comillas CSV estándar y saltos de línea en campos entrecomillados.
+Desde Panel → Productos → **Importar productos**, descarga `zent-plantilla-productos.csv`. Tiene codificación UTF-8 con BOM, separador `;` y una fila demostrativa que se omite automáticamente. Se puede abrir en Excel o Google Sheets. La importación acepta separador coma o punto y coma, comillas CSV estándar y saltos de línea en campos entrecomillados. XLSX no está implementado. Si la detección del delimitador es ambigua, selecciónalo en pantalla.
 
 Encabezados exactos:
 
 ```text
-name;slug;shortDescription;description;categoryId;sku;saleType;price;status;featured;isNew;sortOrder;stock;allowColorCustomization;customizationNote
+name;slug;shortDescription;description;categoryId;sku;saleType;price;status;featured;isNew;sortOrder;stock;allowColorCustomization;customizationNote;imageUrl
 ```
 
-- `name`, `slug`, `categoryId` y `saleType` son obligatorios. El slug usa minúsculas, números y guiones, sin espacios ni acentos.
-- `categoryId` debe ser uno de los IDs locales: `juguetes`, `accesorios`, `hogar`, `regalos`, `personalizados`.
+- Los 16 encabezados deben existir; el orden no afecta el mapeo. `name`, `slug`, `categoryId`, `sku` y `saleType` son obligatorios. El slug usa minúsculas, números y guiones, sin espacios ni acentos. SKU es obligatorio en CSV aunque sigue siendo opcional en el esquema para conservar compatibilidad con productos antiguos.
+- `categoryId` debe ser uno de los IDs locales actuales: `juguetes`, `accesorios`, `hogar`, `regalos`, `personalizados`. El catálogo no usa una colección `categories`; valores como `CAT-001` no identifican una categoría válida en este esquema y se rechazan explícitamente.
 - `saleType`: `fixed` requiere `price` numérico en MXN, sin símbolo; `quote` requiere `price` vacío.
 - `status`: `draft`, `published` o `hidden`; vacío se interpreta como `draft`.
 - `featured`, `isNew` y `allowColorCustomization`: `true` o `false` (también se reconocen `sí/no` y `1/0`).
-- `sku`, `sortOrder`, `stock`, `shortDescription`, `description` y `customizationNote` pueden estar vacíos. Orden y stock, si se incluyen, deben ser enteros no negativos.
-- No agregues columnas de imágenes. Las fotos se cargan manualmente al abrir cada producto en el formulario.
+- `sortOrder`, `stock`, `shortDescription`, `description` y `customizationNote` pueden estar vacíos. Orden y stock, si se incluyen, deben ser números enteros no negativos; `stock` vacío no se convierte en cero.
+- `imageUrl` puede estar vacío o contener la URL HTTPS pública completa de ImageKit para la cuenta configurada. Se conserva la URL y sus parámetros. Una imagen que no cargue produce un aviso visual. Si se actualiza un SKU existente con `imageUrl` vacío, su imagen actual permanece.
 
 Ejemplo correspondiente al modelo (la primera fila de datos de la plantilla es demostrativa y se excluye):
 
 ```csv
 name;slug;shortDescription;description;categoryId;sku;saleType;price;status;featured;isNew;sortOrder;stock;allowColorCustomization;customizationNote
-Llavero geométrico;llavero-geometrico;Un detalle compacto para tus llaves;Pieza impresa en 3D con diseño geométrico.;regalos;ZEN-LLA-001;fixed;149.00;draft;false;true;100;12;true;Disponible bajo solicitud en otros colores.
+Llavero geométrico;llavero-geometrico;Un detalle compacto para tus llaves;Pieza impresa en 3D con diseño geométrico.;regalos;ZEN-LLA-001;fixed;149.00;draft;false;true;100;12;true;Disponible bajo solicitud en otros colores;https://ik.imagekit.io/gtnqnatrb/ZNT-001-01.png?updatedAt=1792457028315
 ```
 
-La pantalla lee el archivo localmente, valida y compara duplicados por `slug` y `skuNormalized`, y muestra errores antes de guardar. No escribe en Firestore hasta pulsar **Confirmar importación**. Duplicados se omiten; no se sobrescriben productos. La escritura se separa en lotes de 400 documentos. Ninguna etapa de la importación sube o asocia imágenes.
+La pantalla lee el archivo localmente, valida las filas y busca productos existentes por `skuNormalized` (también consulta SKU y slug para compatibilidad con documentos antiguos). Un SKU existente actualiza ese mismo documento y conserva su ID, marcas de tiempo de creación e imagen si la celda está vacía; un SKU nuevo crea un documento con ID interno nuevo. Si un slug pertenece a otro SKU, la fila se bloquea para evitar sobrescritura. Los SKU duplicados dentro del archivo marcan todas sus filas como error. No escribe en Firestore hasta pulsar **Confirmar importación**. La escritura se separa en lotes atómicos de 400 documentos y muestra los números de fila que fallaron. Los reintentos vuelven a resolver cada SKU existente antes de escribir. Las imágenes solo se asocian como URLs y nunca se descargan ni se suben a Firebase Storage.

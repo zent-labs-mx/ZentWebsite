@@ -3,10 +3,12 @@ import { SiteLayout } from './components/layout/SiteLayout'
 import { HomePage } from './pages/HomePage'
 import { CustomPage } from './pages/CustomPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { RouteErrorPage } from './pages/RouteErrorPage'
 
 export const router = createBrowserRouter([
   {
     element: <SiteLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/3dprints', lazy: async () => { const { PrintsPage } = await import('./pages/PrintsPage'); return { Component: PrintsPage } } },
@@ -49,6 +51,13 @@ export const router = createBrowserRouter([
                   lazy: async () => {
                     const { AdminProductsPage } = await import('./pages/AdminProductsPage')
                     return { Component: AdminProductsPage }
+                  },
+                },
+                {
+                  path: 'categories',
+                  lazy: async () => {
+                    const { AdminCategoriesPage } = await import('./pages/AdminCategoriesPage')
+                    return { Component: AdminCategoriesPage }
                   },
                 },
                 {

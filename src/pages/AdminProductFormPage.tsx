@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ArrowLeft, ImagePlus, LoaderCircle, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { productCategories } from '../data/categories'
+import { getCategories, type ProductCategory } from '../services/categories'
 import { createProductId, getAdminProduct, saveNewProductAtId, saveProduct } from '../services/products'
 import { isDisplayableProductImage, isImageKitProductUrl, productImageErrorMessage, uploadProductImage, validateProductImage } from '../services/productImages'
 import type { Product, ProductInput, ProductSaleType, ProductStatus } from '../types/product'
@@ -56,10 +56,10 @@ function formFromProduct(product: Product): FormValues {
   }
 }
 
-function validate(values: FormValues, confirmedFreePrice: boolean): string | null {
+function validate(values: FormValues, confirmedFreePrice: boolean, categories: ProductCategory[], existingCategoryId?: string): string | null {
   if (!values.name.trim()) return 'Escribe el nombre del producto.'
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug)) return 'El slug debe contener minúsculas, números y guiones, sin espacios ni acentos.'
-  if (!productCategories.some((category) => category.id === values.categoryId)) return 'Selecciona una categoría válida.'
+  if (!categories.some((category) => category.id === values.categoryId) && values.categoryId !== existingCategoryId) return 'Selecciona una categoría válida.'
   if (values.sku.trim() && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,39}$/.test(values.sku.trim())) return 'El código admite hasta 40 letras, números, puntos, guiones o guiones bajos.'
   if (values.saleType === 'fixed') {
     if (!values.price.trim() || !Number.isFinite(Number(values.price))) return 'Introduce un precio válido en MXN.'
@@ -85,6 +85,9 @@ export function AdminProductFormPage() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [localImagePreview, setLocalImagePreview] = useState<string | null>(null)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [categories, setCategories] = useState<ProductCategory[]>([])
+
+  useEffect(() => { void getCategories({ includeInactive: true }).then(setCategories).catch(() => setCategories([])) }, [])
 
   useEffect(() => {
     if (!productId) return
@@ -149,7 +152,7 @@ export function AdminProductFormPage() {
     event.preventDefault()
     if (isSaving) return
     setErrorMessage('')
-    const validationError = validate(form, confirmedFreePrice)
+    const validationError = validate(form, confirmedFreePrice, categories, product?.categoryId)
     if (validationError || (form.imageUrl.trim() !== (product?.imageUrl ?? '') && form.imageUrl.trim() && !isImageKitProductUrl(form.imageUrl.trim()))) {
       setErrorMessage(validationError ?? 'La URL debe ser HTTPS y pertenecer a https://ik.imagekit.io/gtnqnatrb/.')
       return
@@ -207,7 +210,7 @@ export function AdminProductFormPage() {
           <div className="admin-form-grid">
             <label className="admin-field"><span>Nombre <b>*</b></span><input maxLength={100} required value={form.name} onChange={(event) => { const name = event.target.value; update('name', name); if (!slugWasEdited) update('slug', slugify(name)) }} /></label>
             <label className="admin-field"><span>Slug de URL <b>*</b></span><input maxLength={120} required value={form.slug} onChange={(event) => { setSlugWasEdited(true); update('slug', slugify(event.target.value)) }} /><small>Se genera desde el nombre; puedes editarlo.</small></label>
-            <label className="admin-field"><span>Categoría <b>*</b></span><select required value={form.categoryId} onChange={(event) => update('categoryId', event.target.value)}><option value="">Selecciona una categoría</option>{productCategories.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select></label>
+            <label className="admin-field"><span>Categoría <b>*</b></span><select required value={form.categoryId} onChange={(event) => update('categoryId', event.target.value)}><option value="">Selecciona una categoría</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.label}{category.active ? '' : ' (inactiva)'}</option>)}{form.categoryId && !categories.some((category) => category.id === form.categoryId) && <option value={form.categoryId}>{form.categoryId} (categoría anterior)</option>}</select></label>
             <label className="admin-field"><span>Código / SKU</span><input maxLength={40} value={form.sku} onChange={(event) => update('sku', event.target.value.toUpperCase())} placeholder="Opcional, debe ser único" /></label>
             <label className="admin-field admin-field-full"><span>Descripción breve</span><input maxLength={180} value={form.shortDescription} onChange={(event) => update('shortDescription', event.target.value)} placeholder="Una frase para la tarjeta de producto" /></label>
             <label className="admin-field admin-field-full"><span>Descripción detallada</span><textarea rows={4} maxLength={3000} value={form.description} onChange={(event) => update('description', event.target.value)} /></label>

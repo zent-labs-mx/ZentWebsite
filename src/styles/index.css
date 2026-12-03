@@ -888,6 +888,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
 .admin-import-file small { color:#777872; font-size:11px; }
 .admin-import-file input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
 .admin-import-file:focus-within { outline:2px solid var(--orange); outline-offset:3px; }
+.admin-import-delimiter { max-width:240px; margin-top:12px; }
+.admin-import-header-list { max-width:900px; overflow-wrap:anywhere; }
+.admin-import-image-preview { width:64px; height:48px; object-fit:cover; background:#f3f2ee; }
 .admin-import-counts,.admin-import-summary { display:flex; flex-wrap:wrap; align-items:center; gap:9px 18px; margin:20px 0 12px; padding:14px 16px; background:#f3f2ee; color:#62635d; font-size:12px; }
 .admin-import-counts strong,.admin-import-summary strong { color:#333430; font-size:13px; }
 .admin-import-table-wrap { max-width:100%; overflow:auto; border:1px solid var(--line); background:#fff; }
@@ -899,6 +902,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
 .admin-import-table .has-row-error td:last-child { max-width:360px; color:#983d25; }
 .admin-import-summary { border-left:3px solid #538160; background:#edf5ed; color:#315c38; }
 .admin-import-page>.admin-form-actions { margin-top:12px; }
+.route-error { min-height:55vh; display:flex; align-items:flex-start; flex-direction:column; justify-content:center; padding-top:56px; padding-bottom:56px; }
+.route-error .eyebrow { margin:0 0 12px; }
+.route-error h1 { max-width:680px; margin:0; color:#333430; font-size:clamp(32px,5vw,56px); line-height:1.05; }
+.route-error>p:not(.eyebrow) { max-width:560px; margin:16px 0 22px; color:#64655f; line-height:1.6; }
+.route-error-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.route-error-actions .button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; }
 .admin-form-actions { display:flex; align-items:center; justify-content:flex-end; gap:18px; padding-top:9px; }
 .admin-form-actions .button { display:inline-flex; align-items:center; gap:8px; border:0; }
 .admin-cancel-link { min-height:44px; display:inline-flex; align-items:center; color:#64655f; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
@@ -957,3 +966,17 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
   .admin-destination-card small { font-size:12px; }
 }
 @media (prefers-reduced-motion:reduce) { .admin-spinner { animation:none; } }
+.admin-category-create { display:flex; align-items:end; gap:12px; max-width:680px; margin:24px 0; padding:20px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+.admin-category-create .admin-field { flex:1; }
+.admin-category-list { display:grid; gap:10px; }
+.admin-category-row { display:grid; grid-template-columns:minmax(180px,1fr) 110px minmax(130px,.7fr) auto auto; align-items:end; gap:12px; padding:16px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+.admin-category-row.is-inactive { opacity:.72; }
+.admin-category-id { align-self:center; color:#686961; font-size:12px; }
+@media(max-width:720px) { .admin-category-create,.admin-category-row { display:grid; grid-template-columns:1fr 1fr; } .admin-category-id { grid-column:1/-1; } }
+.admin-category-create { display:grid; grid-template-columns:minmax(160px,1fr) minmax(140px,.7fr) auto; align-items:end; gap:12px; max-width:850px; margin:24px 0; padding:20px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+.admin-category-create .admin-field { min-width:0; }
+.admin-category-list { display:grid; gap:10px; }
+.admin-category-row { display:grid; grid-template-columns:minmax(150px,1.1fr) minmax(140px,.9fr) 90px auto auto auto; align-items:end; gap:10px; padding:16px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+.admin-category-row.is-inactive { opacity:.72; }
+@media(max-width:900px) { .admin-category-row { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:620px) { .admin-category-create,.admin-category-row { grid-template-columns:1fr 1fr; } .admin-category-create .button { grid-column:1/-1; } }

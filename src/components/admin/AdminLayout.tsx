@@ -32,6 +32,7 @@ export function AdminLayout() {
       <nav className="admin-subnav page-shell" aria-label="Navegación administrativa">
         <NavLink to="/admin" end>Resumen</NavLink>
         <NavLink to="/admin/products">Productos</NavLink>
+        <NavLink to="/admin/categories">Categorías</NavLink>
         <Link to="/3dprints">Ver tienda ↗</Link>
       </nav>
       <Outlet />
