@@ -12,6 +12,8 @@ export interface Product {
   sku?: string
   saleType: ProductSaleType
   price?: number
+  dimensions?: string
+  deliveryEstimate?: string
   status: ProductStatus
   featured: boolean
   isNew: boolean
@@ -34,6 +36,8 @@ export interface ProductInput {
   sku: string
   saleType: ProductSaleType
   price?: number
+  dimensions?: string
+  deliveryEstimate?: string
   status: ProductStatus
   featured: boolean
   isNew: boolean

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ArrowLeft, ImagePlus, LoaderCircle, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getCategories, type ProductCategory } from '../services/categories'
@@ -15,6 +15,8 @@ interface FormValues {
   sku: string
   saleType: ProductSaleType
   price: string
+  dimensions: string
+  deliveryEstimate: string
   status: ProductStatus
   featured: boolean
   isNew: boolean
@@ -27,7 +29,7 @@ interface FormValues {
 
 const blankForm: FormValues = {
   name: '', slug: '', shortDescription: '', description: '', categoryId: '', sku: '',
-  saleType: 'fixed', price: '', status: 'draft', featured: false, isNew: false,
+  saleType: 'fixed', price: '', dimensions: '', deliveryEstimate: '', status: 'draft', featured: false, isNew: false,
   sortOrder: '', stock: '', allowColorCustomization: false, customizationNote: '', imageUrl: '',
 }
 
@@ -45,6 +47,8 @@ function formFromProduct(product: Product): FormValues {
     sku: product.sku ?? '',
     saleType: product.saleType,
     price: product.price === undefined ? '' : String(product.price),
+    dimensions: product.dimensions ?? '',
+    deliveryEstimate: product.deliveryEstimate ?? '',
     status: product.status,
     featured: product.featured,
     isNew: product.isNew,
@@ -86,6 +90,11 @@ export function AdminProductFormPage() {
   const [localImagePreview, setLocalImagePreview] = useState<string | null>(null)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [categories, setCategories] = useState<ProductCategory[]>([])
+  const errorRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [errorMessage])
 
   useEffect(() => { void getCategories({ includeInactive: true }).then(setCategories).catch(() => setCategories([])) }, [])
 
@@ -167,6 +176,8 @@ export function AdminProductFormPage() {
       sku: form.sku.trim(),
       saleType: form.saleType,
       price: form.saleType === 'fixed' ? Number(form.price) : undefined,
+      dimensions: form.dimensions,
+      deliveryEstimate: form.deliveryEstimate,
       status: form.status,
       featured: form.featured,
       isNew: form.isNew,
@@ -202,7 +213,7 @@ export function AdminProductFormPage() {
       <p className="eyebrow">ZENT / CATÁLOGO</p>
       <h1 id="product-form-heading">{heading}</h1>
       <p className="admin-dashboard-intro">Guarda la ficha en Firestore. Las imágenes seleccionadas se cargan de forma segura a ImageKit.</p>
-      {errorMessage && <p className="admin-form-message" role="alert">{errorMessage}</p>}
+      {errorMessage && <p ref={errorRef} className="admin-form-message" role="alert" tabIndex={-1}>{errorMessage}</p>}
 
       <form className="admin-product-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
         <fieldset disabled={isSaving}>
@@ -226,6 +237,14 @@ export function AdminProductFormPage() {
             <label className="admin-field"><span>Orden de presentación</span><input type="number" min="0" step="1" value={form.sortOrder} onChange={(event) => update('sortOrder', event.target.value)} placeholder="Automático" /></label>
             <label className="admin-field"><span>Stock (opcional)</span><input type="number" min="0" step="1" value={form.stock} onChange={(event) => update('stock', event.target.value)} placeholder="Sin control de stock" /></label>
             <div className="admin-check-group"><label className="admin-check"><input type="checkbox" checked={form.featured} onChange={(event) => update('featured', event.target.checked)} /> Producto destacado</label><label className="admin-check"><input type="checkbox" checked={form.isNew} onChange={(event) => update('isNew', event.target.checked)} /> Marcar como novedad</label></div>
+          </div>
+        </fieldset>
+
+        <fieldset disabled={isSaving}>
+          <legend>Dimensiones y entrega</legend>
+          <div className="admin-form-grid">
+            <label className="admin-field"><span>Dimensiones</span><input maxLength={80} value={form.dimensions} onChange={(event) => update('dimensions', event.target.value)} placeholder="8 × 7 × 10 cm" /><small>Especifica ancho × fondo × alto y unidades, si aplica.</small></label>
+            <label className="admin-field"><span>Plazo de entrega estimado</span><input maxLength={80} value={form.deliveryEstimate} onChange={(event) => update('deliveryEstimate', event.target.value)} placeholder="Por ejemplo: 3 a 5 días hábiles" /><small>Opcional; déjalo vacío si depende de la solicitud.</small></label>
           </div>
         </fieldset>
 

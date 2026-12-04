@@ -4,8 +4,10 @@ import type { ProductInput, ProductSaleType, ProductStatus } from '../types/prod
 export const PRODUCT_CSV_HEADERS = [
   'name', 'slug', 'shortDescription', 'description', 'categoryId', 'sku',
   'saleType', 'price', 'status', 'featured', 'isNew', 'sortOrder', 'stock',
-  'allowColorCustomization', 'customizationNote', 'imageUrl',
+  'allowColorCustomization', 'customizationNote', 'imageUrl', 'dimensions', 'deliveryEstimate',
 ] as const
+const OPTIONAL_CSV_HEADERS = ['dimensions', 'deliveryEstimate'] as const
+const REQUIRED_CSV_HEADERS = PRODUCT_CSV_HEADERS.filter((header) => !OPTIONAL_CSV_HEADERS.includes(header as typeof OPTIONAL_CSV_HEADERS[number]))
 
 export type CsvDelimiter = ',' | ';'
 export interface CsvProductRow {
@@ -51,7 +53,7 @@ function headerCells(text: string, delimiter: CsvDelimiter): string[] {
   const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? ''
   let parsed = splitCsv(firstLine, delimiter)[0] ?? []
   // Recover the common Excel case where the entire delimited header was copied into one cell.
-  if (parsed.length === 1 && PRODUCT_CSV_HEADERS.every((header) => parsed[0].toLowerCase().includes(header.toLowerCase()))) {
+  if (parsed.length === 1 && REQUIRED_CSV_HEADERS.every((header) => parsed[0].toLowerCase().includes(header.toLowerCase()))) {
     parsed = parsed[0].split(delimiter)
   }
   return parsed.map((value) => normalizeHeader(value))
@@ -116,6 +118,8 @@ function parseProductRow(record: string[], indexes: Map<string, number>, rowNumb
   const statusValue = readCell(record, indexes, 'status') || 'draft'
   const customizationNote = readCell(record, indexes, 'customizationNote')
   const imageUrl = readCell(record, indexes, 'imageUrl')
+  const dimensions = readCell(record, indexes, 'dimensions')
+  const deliveryEstimate = readCell(record, indexes, 'deliveryEstimate')
   const featured = parseBoolean(readCell(record, indexes, 'featured'), 'featured', errors)
   const isNew = parseBoolean(readCell(record, indexes, 'isNew'), 'isNew', errors)
   const allowColorCustomization = parseBoolean(readCell(record, indexes, 'allowColorCustomization'), 'allowColorCustomization', errors)
@@ -131,6 +135,8 @@ function parseProductRow(record: string[], indexes: Map<string, number>, rowNumb
   if (!sku) errors.push('sku: es obligatorio para identificar el producto al actualizarlo.')
   else if (!/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(sku)) errors.push('sku: usa hasta 40 letras, números, puntos, guiones o guiones bajos.')
   if (customizationNote.length > 500) errors.push('customizationNote: máximo 500 caracteres.')
+  if (dimensions.length > 80) errors.push('dimensions: máximo 80 caracteres.')
+  if (deliveryEstimate.length > 80) errors.push('deliveryEstimate: máximo 80 caracteres.')
 
   const saleType: ProductSaleType = saleTypeValue === 'quote' ? 'quote' : 'fixed'
   if (!['fixed', 'quote'].includes(saleTypeValue)) errors.push('saleType: usa fixed o quote.')
@@ -150,6 +156,8 @@ function parseProductRow(record: string[], indexes: Map<string, number>, rowNumb
     status: allowedStatuses.includes(status) ? status : 'draft',
     featured, isNew, sortOrder, stock, allowColorCustomization, customizationNote,
     imageUrl: imageUrl || undefined,
+    dimensions: dimensions || undefined,
+    deliveryEstimate: deliveryEstimate || undefined,
   }
   return { rowNumber, product: errors.length ? null : product, errors }
 }
@@ -163,10 +171,10 @@ export function parseProductCsv(text: string, selectedDelimiter?: CsvDelimiter):
   const nonEmpty = records.map((record, index) => ({ record, rowNumber: index + 1 })).filter(({ record }) => record.some((cell) => cell.trim() !== ''))
   if (!nonEmpty.length) return { delimiter, delimiterAmbiguous: detected.ambiguous, headerError: 'El archivo está vacío.', rows: [] }
   let rawHeaders = nonEmpty[0].record
-  if (rawHeaders.length === 1 && PRODUCT_CSV_HEADERS.every((header) => rawHeaders[0].toLowerCase().includes(header.toLowerCase()))) rawHeaders = rawHeaders[0].split(delimiter)
+  if (rawHeaders.length === 1 && REQUIRED_CSV_HEADERS.every((header) => rawHeaders[0].toLowerCase().includes(header.toLowerCase()))) rawHeaders = rawHeaders[0].split(delimiter)
   const headers = rawHeaders.map(normalizeHeader)
   const duplicates = headers.filter((header, index) => headers.indexOf(header) !== index)
-  const missing = PRODUCT_CSV_HEADERS.filter((header) => !headers.includes(header))
+  const missing = REQUIRED_CSV_HEADERS.filter((header) => !headers.includes(header))
   const unknown = headers.filter((header) => !PRODUCT_CSV_HEADERS.includes(header as typeof PRODUCT_CSV_HEADERS[number]))
   if (missing.length || duplicates.length || unknown.length) {
     const issues = [missing.length ? `Faltan encabezados: ${missing.join(', ')}.` : '', duplicates.length ? `Encabezados duplicados: ${[...new Set(duplicates)].join(', ')}.` : '', unknown.length ? `Encabezados no reconocidos: ${[...new Set(unknown)].join(', ')}.` : ''].filter(Boolean)

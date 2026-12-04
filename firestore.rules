@@ -47,7 +47,8 @@ service cloud.firestore {
       allow create: if isAdmin() && validProduct(request.resource.data)
         && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() && validProduct(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && ((!('createdAt' in resource.data) && !('createdAt' in request.resource.data))
+          || request.resource.data.createdAt == resource.data.createdAt);
       allow delete: if isAdmin();
     }
 

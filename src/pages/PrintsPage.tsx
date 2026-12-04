@@ -79,7 +79,7 @@ export function PrintsPage() {
   return (
     <div className="prints-page catalog-page">
       <section className="catalog-page-head page-shell" aria-labelledby="store-title">
-        <div><SectionEyebrow>ZENT 3D PRINTS · OBJETOS IMPRESOS EN 3D</SectionEyebrow><h1 id="store-title">Encuentra tu próximo <span>favorito.</span></h1><p>Objetos pensados para acompañarte, creados capa por capa y listos para hacerlos tuyos.</p></div>
+        <div><SectionEyebrow>CATÁLOGO DE PRODUCTOS · ZENT 3D PRINTS</SectionEyebrow><h1 id="store-title">{activeCategory !== 'todos' && activeCategory !== 'destacados' && currentCategory ? currentCategory.label : <>Catálogo de <span>productos</span></>}</h1><p>Objetos funcionales impresos en 3D. Revisa dimensiones y consulta disponibilidad de color y material antes de pedir.</p></div>
         <Link className="catalog-custom-link" to="/3dprints/personalizados"><Sparkles size={17} /> ¿Tienes una idea propia? <ArrowRight size={16} /></Link>
       </section>
       <section className="catalog-explore catalog-shop" id="catalogo" aria-labelledby="catalog-heading"><div className="page-shell catalog-inner">

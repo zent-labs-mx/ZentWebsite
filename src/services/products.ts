@@ -120,6 +120,8 @@ function mapProduct(id: string, data: DocumentData): Product {
     sku: typeof data.sku === 'string' ? data.sku : undefined,
     saleType,
     price: typeof data.price === 'number' ? data.price : undefined,
+    dimensions: typeof data.dimensions === 'string' ? data.dimensions : undefined,
+    deliveryEstimate: typeof data.deliveryEstimate === 'string' ? data.deliveryEstimate : undefined,
     status,
     featured: data.featured === true,
     isNew: data.isNew === true,
@@ -265,6 +267,10 @@ export function buildProductData(input: ProductInput, forUpdate: boolean) {
   }
   if (input.saleType === 'fixed' && typeof input.price === 'number') data.price = input.price
   else if (forUpdate) data.price = deleteField()
+  if (input.dimensions?.trim()) data.dimensions = input.dimensions.trim()
+  else if (forUpdate) data.dimensions = deleteField()
+  if (input.deliveryEstimate?.trim()) data.deliveryEstimate = input.deliveryEstimate.trim()
+  else if (forUpdate) data.deliveryEstimate = deleteField()
   if (typeof input.stock === 'number') data.stock = input.stock
   else if (forUpdate) data.stock = deleteField()
   if (input.customizationNote.trim()) data.customizationNote = input.customizationNote.trim()
