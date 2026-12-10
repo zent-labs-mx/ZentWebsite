@@ -97,10 +97,14 @@ function parseNumber(value: string, field: string, errors: string[], integer = f
   }
   return number
 }
-function validImageKitUrl(value: string): boolean {
+const R2_PUBLIC_BASE_URL = import.meta.env?.VITE_R2_PUBLIC_BASE_URL || 'https://pub-a636136169ac48cd81072ada8a8658fa.r2.dev'
+
+function validR2ProductUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname === 'ik.imagekit.io' && url.pathname.startsWith('/gtnqnatrb/')
+    const base = new URL(R2_PUBLIC_BASE_URL)
+    const basePath = base.pathname.replace(/\/+$/, '')
+    return url.protocol === 'https:' && url.origin === base.origin && url.pathname.startsWith(`${basePath}/products/`)
   } catch { return false }
 }
 
@@ -148,7 +152,7 @@ function parseProductRow(record: string[], indexes: Map<string, number>, rowNumb
   if (!allowedStatuses.includes(status)) errors.push('status: usa draft, published o hidden.')
   const sortOrder = parseNumber(readCell(record, indexes, 'sortOrder'), 'sortOrder', errors, true)
   const stock = parseNumber(readCell(record, indexes, 'stock'), 'stock', errors, true)
-  if (imageUrl && !validImageKitUrl(imageUrl)) errors.push('imageUrl: usa una URL HTTPS pública de ik.imagekit.io para la cuenta ZENT.')
+  if (imageUrl && !validR2ProductUrl(imageUrl)) errors.push('imageUrl: usa una URL pública de Cloudflare R2 dentro de la carpeta products/.')
 
   const product: ProductInput = {
     name, slug, shortDescription, description, categoryId, sku, saleType,
@@ -210,7 +214,7 @@ export function createProductCsvTemplate(): string {
     'EJEMPLO - ELIMINAR ESTA FILA', 'ejemplo-eliminar-esta-fila', 'Pieza de demostración',
     'Esta fila solo muestra el formato y se omitirá automáticamente.', 'regalos', 'ZNT-EJEMPLO',
     'fixed', '149.00', 'draft', 'false', 'false', '100', '', 'true',
-    'Personalización de ejemplo', 'https://ik.imagekit.io/gtnqnatrb/ejemplo.png',
+    'Personalización de ejemplo', `${R2_PUBLIC_BASE_URL.replace(/\/+$/, '')}/products/ejemplo/ejemplo.webp`,
   ]
   const escape = (value: string) => /[";\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
   return `\uFEFF${PRODUCT_CSV_HEADERS.join(';')}\r\n${example.map(escape).join(';')}\r\n`

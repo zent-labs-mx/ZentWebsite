@@ -7,6 +7,14 @@ import { RouteErrorPage } from './pages/RouteErrorPage'
 
 export const router = createBrowserRouter([
   {
+    path: '/billing',
+    lazy: async () => {
+      const { BillingRoot } = await import('./components/billing/BillingRoot')
+      return { Component: BillingRoot }
+    },
+    children: [{ index: true, lazy: async () => { const { BillingPage } = await import('./pages/BillingPage'); return { Component: BillingPage } } }],
+  },
+  {
     element: <SiteLayout />,
     errorElement: <RouteErrorPage />,
     children: [

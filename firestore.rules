@@ -8,7 +8,6 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
-        && request.auth.uid == 'owm7v8tpMdVV7zhMREuMgdTkr8D2'
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
     }
@@ -35,9 +34,7 @@ service cloud.firestore {
 
     match /admins/{uid} {
       // Users may verify only their own UID document. No client can grant or edit roles.
-      allow get: if isSignedIn()
-        && request.auth.uid == uid
-        && uid == 'owm7v8tpMdVV7zhMREuMgdTkr8D2';
+      allow get: if isSignedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
     }
 
@@ -70,6 +67,11 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
+    }
+
+    // Private financial collections. Only users with admins/{uid}.role == admin may access them.
+    match /{billingCollection}/{document=**} {
+      allow read, write: if billingCollection.matches('^billing[A-Za-z0-9_]*$') && isAdmin();
     }
 
     // Explicit default deny for all other collections and documents.

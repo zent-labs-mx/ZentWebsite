@@ -1,6 +1,19 @@
 export type ProductStatus = 'draft' | 'published' | 'hidden'
 export type ProductSaleType = 'fixed' | 'quote'
 
+export interface ProductImageAsset {
+  id: string
+  url: string
+  objectKey?: string
+  originalName?: string
+  width?: number
+  height?: number
+  sizeBytes?: number
+  format?: string
+  order: number
+  isPrimary: boolean
+}
+
 /** Firestore catalog document mapped into a UI-safe, typed product record. */
 export interface Product {
   id: string
@@ -23,6 +36,7 @@ export interface Product {
   customizationNote?: string
   imageUrl?: string
   gallery: string[]
+  images: ProductImageAsset[]
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,6 +61,7 @@ export interface ProductInput {
   customizationNote: string
   imageUrl?: string
   gallery?: string[]
+  images?: ProductImageAsset[]
 }
 
 export interface ProductCounts {

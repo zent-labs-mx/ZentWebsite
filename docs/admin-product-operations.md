@@ -6,37 +6,29 @@ La aplicación no tiene página, botón ni llamada de registro público (`create
 
 El código local no puede comprobar qué proveedores ni usuarios existen en Authentication. Para confirmar que Google se vinculó a la cuenta existente, abre Firebase Console → Authentication → Users, busca el UID que usa el panel y comprueba que Google aparece entre sus proveedores en esa misma fila. No elimines usuarios ni proveedores sin revisar primero sus UID.
 
-## Imágenes de productos con ImageKit
+## Imágenes de productos con Cloudflare R2
 
-El modelo mantiene `products/{id}.imageUrl` y almacena una URL HTTPS completa de ImageKit, por ejemplo `https://ik.imagekit.io/gtnqnatrb/ZNT-002-01.png`. El panel permite elegir JPG, PNG o WebP de hasta 5 MB con vista previa y progreso, o pegar una URL ImageKit existente sin volver a cargar el archivo. La URL completa que devuelve ImageKit se guarda tal cual; no se antepone ni duplica el endpoint.
+El editor admite galerías de hasta 12 imágenes por producto y portada opcional por categoría. Optimiza las cargas a WebP (máximo 2000 px) y guarda URL, `objectKey`, dimensiones, formato y tamaño; mantiene `imageUrl` y `gallery` para compatibilidad con los documentos actuales. Las nuevas imágenes se cargan solo a R2.
 
-La carga usa `api/imagekit-auth.ts`, una función serverless de Vercel. Verifica el Firebase ID token con Authentication, exige el UID autorizado, y consulta `admins/{uid}` en Firestore usando el mismo token antes de firmar. La clave privada de ImageKit nunca se incluye en el frontend. La función no ofrece firmas a visitantes ni a otras cuentas.
+La función `api/r2-upload-auth.ts` verifica el Firebase ID token y `admins/{uid}.role` antes de firmar una carga o eliminación temporal. Las claves S3 permanecen en el servidor. El navegador sube directamente al bucket con una URL firmada y usa el dominio público configurado.
 
-### Variables de entorno en Vercel
+### Variables y desarrollo local
 
-En **Project → Settings → Environment Variables**, añade estas variables para los entornos en los que publicarás la función y vuelve a desplegar después de guardarlas:
+Configura en `.env.local` (solo local, ignorado por Git) y en Vercel las variables server-side `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`, `FIREBASE_WEB_API_KEY` y `FIREBASE_PROJECT_ID`. Define también `VITE_R2_PUBLIC_BASE_URL` con el mismo dominio público para validar URLs importadas por CSV. Nunca uses prefijo `VITE_` para secretos.
 
-| Variable | Valor |
-| --- | --- |
-| `IMAGEKIT_PUBLIC_KEY` | Public Key de tu cuenta ImageKit. Es pública, pero se entrega desde el servidor junto con la firma. |
-| `IMAGEKIT_PRIVATE_KEY` | Private Key de ImageKit. Solo server-side; nunca uses prefijo `VITE_`. |
-| `FIREBASE_WEB_API_KEY` | La API key pública de la app Firebase Web, igual a `VITE_FIREBASE_API_KEY`. |
-| `FIREBASE_PROJECT_ID` | `zent-3d-print` para este proyecto. |
+Para probar cargas, detén los servidores anteriores, ejecuta `npm run dev:vercel` y abre la dirección indicada por `Ready! Available at` (por defecto `http://localhost:3000`). El comando carga `.env.local` y usa `vercel.dev.json`, que deja a Vite atender sus recursos y rutas de SPA mientras Vercel sirve `/api/r2-upload-auth` desde el mismo origen. `npm run dev` inicia solo Vite en `http://localhost:5173` y no ejecuta las funciones de `/api`.
 
-No se requiere JSON de Firebase Admin SDK, un backend tradicional, Storage de Firebase ni cambios a las reglas de Firestore. Para desarrollo local, Vite por sí solo no ejecuta `/api`; usa el entorno local de Vercel (`vercel dev`) y define allí estas mismas variables server-side. No coloques la clave privada en `.env.local` con prefijo `VITE_`.
+En Cloudflare R2, configura CORS para permitir `PUT` y `DELETE` desde el origen local y el dominio de producción, con el encabezado `Content-Type`. La función limita las imágenes a JPG, PNG o WebP de hasta 5 MB. La carga se autoriza solo con cuenta administradora.
 
-Las imágenes antiguas guardadas como `gs://` no se borran ni se modifican por esta migración. El formulario informa si detecta una referencia de ese tipo. Editar otros campos la conserva; al elegir una imagen nueva o pegar una URL ImageKit, el campo `imageUrl` se actualiza, pero el archivo antiguo permanece en Firebase Storage.
+### Comprobación manual
 
-### Prueba manual del flujo
+1. Abre el panel con una cuenta que tenga `admins/{uid}.role == "admin"`.
+2. Edita un producto de prueba, carga una imagen y confirma que el objeto aparece bajo `products/{productId}/` en el bucket y que Firestore guarda su URL pública y `objectKey`.
+3. Comprueba que la URL pública abre la imagen y que la tienda muestra la nueva foto.
+4. Repite con la portada de una categoría; su objeto debe quedar bajo `categories/{categoryId}/`.
+5. Con una sesión no administradora, la función debe rechazar la solicitud con `401` o `403`.
 
-1. Publica la función con las cuatro variables configuradas y confirma que Firestore contiene `admins/owm7v8tpMdVV7zhMREuMgdTkr8D2` con `role` de tipo string igual a `admin`.
-2. Entra al panel con ese usuario, abre un producto de prueba, elige una imagen y guarda. Comprueba en Firestore que `imageUrl` comienza por `https://ik.imagekit.io/gtnqnatrb/` y en ImageKit que el archivo aparece.
-3. Prueba pegar `https://ik.imagekit.io/gtnqnatrb/ZNT-002-01.png`; debe guardarse sin seleccionar ni subir el archivo.
-4. Abre el formulario con un usuario diferente o sin sesión e intenta llamar `POST /api/imagekit-auth`; el endpoint debe responder `401` o `403` y no devolver `signature`.
-5. Confirma que editar los datos de un producto sin tocar su imagen conserva exactamente su `imageUrl` anterior.
-
-No se ha probado una carga real durante esta migración: hacen falta las claves ImageKit en el entorno desplegado y un inicio de sesión admin para validarla. Las reglas locales de Firestore no se han desplegado ni modificado en este cambio.
-
+Las URLs de ImageKit que ya estén guardadas en productos existentes siguen en Firestore y pueden continuar mostrando esas imágenes hasta reemplazarlas desde la galería. El código ya no llama a ImageKit; las cargas nuevas van solo a R2.
 ## Índice compuesto del catálogo público
 
 La consulta pública usa `where("status", "==", "published")` y ordena por `sortOrder ASC`, `name ASC`. Su índice de colección está en `firestore.indexes.json`. Ante `failed-precondition` / “The query requires an index”, despliega solo ese recurso:
@@ -63,13 +55,13 @@ name;slug;shortDescription;description;categoryId;sku;saleType;price;status;feat
 - `status`: `draft`, `published` o `hidden`; vacío se interpreta como `draft`.
 - `featured`, `isNew` y `allowColorCustomization`: `true` o `false` (también se reconocen `sí/no` y `1/0`).
 - `sortOrder`, `stock`, `shortDescription`, `description` y `customizationNote` pueden estar vacíos. Orden y stock, si se incluyen, deben ser números enteros no negativos; `stock` vacío no se convierte en cero.
-- `imageUrl` puede estar vacío o contener la URL HTTPS pública completa de ImageKit para la cuenta configurada. Se conserva la URL y sus parámetros. Una imagen que no cargue produce un aviso visual. Si se actualiza un SKU existente con `imageUrl` vacío, su imagen actual permanece.
+- `imageUrl` puede estar vacío o contener la URL HTTPS pública completa de Cloudflare R2 para la cuenta configurada. Se conserva la URL y sus parámetros. Una imagen que no cargue produce un aviso visual. Si se actualiza un SKU existente con `imageUrl` vacío, su imagen actual permanece.
 
 Ejemplo correspondiente al modelo (la primera fila de datos de la plantilla es demostrativa y se excluye):
 
 ```csv
 name;slug;shortDescription;description;categoryId;sku;saleType;price;status;featured;isNew;sortOrder;stock;allowColorCustomization;customizationNote
-Llavero geométrico;llavero-geometrico;Un detalle compacto para tus llaves;Pieza impresa en 3D con diseño geométrico.;regalos;ZEN-LLA-001;fixed;149.00;draft;false;true;100;12;true;Disponible bajo solicitud en otros colores;https://ik.imagekit.io/gtnqnatrb/ZNT-001-01.png?updatedAt=1792457028315
+"Llavero geométrico";llavero-geometrico;Un detalle compacto para tus llaves;Pieza impresa en 3D con diseño geométrico.;regalos;ZEN-LLA-001;fixed;149.00;draft;false;true;100;12;true;Disponible bajo solicitud en otros colores;https://pub-a636136169ac48cd81072ada8a8658fa.r2.dev/products/example/ZNT-001.webp
 ```
 
 La pantalla lee el archivo localmente, valida las filas y busca productos existentes por `skuNormalized` (también consulta SKU y slug para compatibilidad con documentos antiguos). Un SKU existente actualiza ese mismo documento y conserva su ID, marcas de tiempo de creación e imagen si la celda está vacía; un SKU nuevo crea un documento con ID interno nuevo. Si un slug pertenece a otro SKU, la fila se bloquea para evitar sobrescritura. Los SKU duplicados dentro del archivo marcan todas sus filas como error. No escribe en Firestore hasta pulsar **Confirmar importación**. La escritura se separa en lotes atómicos de 400 documentos y muestra los números de fila que fallaron. Los reintentos vuelven a resolver cada SKU existente antes de escribir. Las imágenes solo se asocian como URLs y nunca se descargan ni se suben a Firebase Storage.

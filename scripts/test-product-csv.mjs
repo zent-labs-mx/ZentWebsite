@@ -20,7 +20,7 @@ function row(overrides = {}) {
     name: 'Porta Kleenex “Crayola”', slug: 'porta-kleenex-crayola', shortDescription: 'Accesorio con diseño de lápiz.',
     description: 'Descripción con acentos, “comillas” y separador; incluido.', categoryId: 'regalos', sku: 'ZNT-001',
     saleType: 'fixed', price: '60', status: 'published', featured: 'TRUE', isNew: 'sí', sortOrder: '1000', stock: '',
-    allowColorCustomization: 'FALSE', customizationNote: 'Sujeto a disponibilidad', imageUrl: 'https://ik.imagekit.io/gtnqnatrb/ZNT-001.png?updatedAt=1792457028315',
+    allowColorCustomization: 'FALSE', customizationNote: 'Sujeto a disponibilidad', imageUrl: 'https://pub-a636136169ac48cd81072ada8a8658fa.r2.dev/products/test/ZNT-001.webp',
     ...overrides,
   }
   return headers.map((header) => {
@@ -45,13 +45,13 @@ test('parses accented text, quotes and embedded separators with real data types'
   assert.equal(parsed.rows[0].product.isNew, true)
   assert.equal(typeof parsed.rows[0].product.price, 'number')
   assert.equal(parsed.rows[0].product.stock, undefined)
-  assert.equal(parsed.rows[0].product.imageUrl, 'https://ik.imagekit.io/gtnqnatrb/ZNT-001.png?updatedAt=1792457028315')
+  assert.equal(parsed.rows[0].product.imageUrl, 'https://pub-a636136169ac48cd81072ada8a8658fa.r2.dev/products/test/ZNT-001.webp')
 })
-test('parses a new fixed price product with an ImageKit URL', () => {
+test('parses a new fixed price product with a Cloudflare R2 URL', () => {
   const product = csv.parseProductCsv(document(row())).rows[0].product
   assert.equal(product.saleType, 'fixed')
   assert.equal(product.price, 60)
-  assert.equal(product.imageUrl.includes('ik.imagekit.io'), true)
+  assert.equal(product.imageUrl.includes('.r2.dev/products/'), true)
 })
 test('accepts color customization and quote products without a price', () => {
   const parsed = csv.parseProductCsv(document(row({ sku: 'ZNT-002', allowColorCustomization: 'TRUE' }), row({ sku: 'ZNT-003', saleType: 'quote', price: '' })))

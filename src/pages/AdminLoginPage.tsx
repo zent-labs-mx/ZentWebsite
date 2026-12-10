@@ -37,7 +37,7 @@ export function AdminLoginPage() {
   useEffect(() => {
     if (status !== 'admin' || isLinking) return
     const from = (location.state as { from?: string } | null)?.from
-    navigate(from?.startsWith('/admin/') && from !== '/admin/login' ? from : '/admin', { replace: true })
+    navigate(from === '/billing' || (from?.startsWith('/admin/') && from !== '/admin/login') ? from : '/admin', { replace: true })
   }, [isLinking, location.state, navigate, status])
 
   async function handleGoogleSignIn() {

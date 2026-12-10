@@ -1145,6 +1145,124 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
 
 /* Keep the catalog readable at compact desktop widths and on phones. */
 .catalog-grid .product-price>span.product-quote { display:inline; color:#fff; }
+
+/* Category discovery and product detail improvements */
+.category-featured { padding-block:8px 24px; }
+.category-featured-heading,.related-products-heading { display:flex; align-items:end; justify-content:space-between; gap:18px; margin-bottom:12px; }
+.category-featured-heading .eyebrow,.related-products-heading .eyebrow { margin:0 0 5px; }
+.category-featured-heading h2,.related-products-heading h2 { margin:0; font:700 clamp(22px,2.3vw,29px)/1.1 "Manrope",sans-serif; letter-spacing:-.045em; }
+.category-featured-heading>a,.related-products-heading>a { display:flex; align-items:center; gap:6px; color:#494a45; font-size:13px; font-weight:650; }
+.category-featured-heading>a:hover,.related-products-heading>a:hover { color:var(--orange); }
+.category-featured-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; }
+.category-feature-card { position:relative; display:flex; min-height:145px; align-items:flex-end; overflow:hidden; border-radius:7px; background:linear-gradient(135deg,#f0e9df,#d4c8b7); color:white; isolation:isolate; }
+.category-feature-card-1 { background:linear-gradient(135deg,#e8e6df,#b9c2bd); }
+.category-feature-card-2 { background:linear-gradient(135deg,#efe4d9,#ca9881); }
+.category-feature-card img,.category-feature-shade { position:absolute; inset:0; width:100%; height:100%; }
+.category-feature-card img { z-index:-2; object-fit:cover; transition:transform .35s ease; }
+.category-feature-shade { z-index:-1; background:linear-gradient(0deg,rgba(24,24,22,.78),rgba(24,24,22,.03) 78%); }
+.category-feature-card:hover img { transform:scale(1.04); }
+.category-feature-card.is-active { outline:2px solid var(--orange); outline-offset:2px; }
+.category-feature-name { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; padding:14px 15px; font:650 16px/1.2 "Manrope",sans-serif; }
+.category-feature-name svg { flex:none; }
+.catalog-load-more { min-height:48px; }
+.catalog-end-message { color:#777872; text-align:center; font-size:13px; }
+.product-gallery { min-width:0; }
+.product-gallery-stage { position:relative; display:grid; aspect-ratio:1/1; max-height:670px; place-items:center; overflow:hidden; border-radius:7px; background:#f0efeb; }
+.product-gallery-stage>.product-visual { width:100%; height:100%; }
+.product-gallery-zoom { position:relative; display:block; width:100%; height:100%; padding:0; border:0; background:transparent; cursor:zoom-in; }
+.product-gallery-zoom img { display:block; width:100%; height:100%; object-fit:contain; }
+.product-gallery-zoom>span { position:absolute; right:12px; bottom:12px; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:4px; background:rgba(255,255,255,.93); color:#33342f; font-size:12px; font-weight:650; }
+.product-gallery-arrow { position:absolute; z-index:2; top:50%; display:grid; width:42px; height:42px; transform:translateY(-50%); place-items:center; border:0; border-radius:50%; background:rgba(255,255,255,.94); color:#282925; box-shadow:0 2px 12px #0002; cursor:pointer; }
+.product-gallery-arrow:hover { background:#fff; color:var(--orange); }
+.product-gallery-arrow.is-prev { left:12px; }
+.product-gallery-arrow.is-next { right:12px; }
+.product-gallery-thumbs { display:flex; gap:8px; margin-top:10px; overflow:auto; }
+.product-gallery-thumbs button { flex:none; width:66px; height:66px; padding:2px; overflow:hidden; border:1px solid #d9d8d2; border-radius:4px; background:#fff; cursor:pointer; }
+.product-gallery-thumbs button.is-active { border:2px solid var(--orange); }
+.product-gallery-thumbs img { width:100%; height:100%; object-fit:cover; }
+.product-lightbox { position:fixed; z-index:1000; inset:0; display:flex; align-items:center; justify-content:center; padding:7vh 9vw; background:rgba(16,17,15,.94); }
+.product-lightbox>img { max-width:100%; max-height:86vh; object-fit:contain; }
+.product-lightbox .product-gallery-arrow { position:fixed; }
+.product-lightbox-close { position:fixed; z-index:3; top:20px; right:22px; display:grid; width:44px; height:44px; place-items:center; border:1px solid #ffffff55; border-radius:50%; background:#242521; color:white; cursor:pointer; }
+.detail-product-copy { min-width:0; }
+.detail-sku { margin:-5px 0 9px; color:#797a74; font-size:12px; letter-spacing:.04em; }
+.detail-product-copy .detail-lede { margin:12px 0 0; color:#62635e; font-size:17px; line-height:1.55; }
+.detail-product-copy .detail-price { margin:18px 0 7px; font:700 29px/1.15 "Manrope",sans-serif; letter-spacing:-.04em; }
+.detail-price small { font-size:14px; letter-spacing:0; }
+.detail-availability { display:flex; align-items:flex-start; gap:7px; margin:8px 0 16px; color:#5c6155; font-size:13px; line-height:1.45; }
+.detail-availability svg { flex:none; color:#647b55; }
+.detail-product-copy .detail-colors { margin-block:14px; padding:13px 14px; border:1px solid #ece1d7; border-radius:5px; background:#fff9f4; }
+.detail-colors strong { font-size:13px; }
+.detail-colors p { margin:5px 0 0; color:#686862; font-size:13px; line-height:1.45; }
+.detail-trust { display:grid; gap:10px; margin-top:18px; padding-top:16px; border-top:1px solid #e8e7e2; }
+.detail-trust>p { display:flex; gap:10px; margin:0; color:#4f504b; }
+.detail-trust svg { flex:none; margin-top:2px; color:var(--orange); }
+.detail-trust strong,.detail-trust small { display:block; }
+.detail-trust strong { font-size:13px; }
+.detail-trust small { margin-top:2px; color:#777872; font-size:12px; line-height:1.4; }
+.detail-description-panel,.detail-faq { max-width:850px; margin:54px auto 0; padding-top:27px; border-top:1px solid #e5e4df; }
+.detail-description-panel h2,.detail-faq h2 { margin:6px 0 14px; font:700 clamp(23px,3vw,32px)/1.15 "Manrope",sans-serif; letter-spacing:-.045em; }
+.detail-description-panel .detail-description { white-space:pre-line; color:#52534e; font-size:16px; line-height:1.75; }
+.detail-description-panel>p:not(.eyebrow) { color:#5c5d57; line-height:1.6; }
+.detail-description-panel .detail-color-disclaimer { padding:12px 14px; border-left:3px solid var(--orange); background:#f6f4ef; font-size:13px; }
+.detail-faq details { border-bottom:1px solid #e7e6e1; }
+.detail-faq summary { padding:14px 0; font-weight:650; cursor:pointer; }
+.detail-faq details p { max-width:70ch; margin:0 0 15px; color:#62635e; font-size:14px; line-height:1.55; }
+.related-products { padding-block:18px 48px; }
+.related-products-heading { margin-bottom:18px; }
+.related-products-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.related-products-grid .product-card { min-width:0; }
+.store-toast { position:fixed; z-index:60; right:20px; bottom:20px; display:flex; max-width:min(420px,calc(100vw - 32px)); align-items:center; gap:11px; padding:13px 15px; border:1px solid #8ad2a0; border-radius:8px; background:#e8f8ed; color:#14532d; box-shadow:0 12px 34px #17251b24; font-size:13px; font-weight:700; animation:store-toast-in .18s ease-out; }
+.store-toast>svg { flex:none; color:#16803c; }
+.store-toast button { display:grid; width:28px; height:28px; flex:none; place-items:center; margin-left:5px; border:0; border-radius:50%; background:transparent; color:#25613a; font-size:21px; cursor:pointer; }
+.store-toast button:hover { background:#d0f0da; }
+@keyframes store-toast-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.admin-gallery-dropzone { display:flex; min-height:155px; flex-direction:column; align-items:center; justify-content:center; gap:7px; padding:20px; border:1px dashed #c9c7c0; border-radius:7px; background:#faf9f6; color:#64655f; text-align:center; }
+.admin-category-cover { display:flex; align-items:center; gap:12px; min-width:0; }
+.admin-category-cover { grid-column:1/-1; }
+.admin-category-cover>img { width:76px; height:56px; border-radius:4px; background:#efeee9; object-fit:cover; }
+.admin-category-cover>span { color:#777872; font-size:12px; }
+.admin-category-cover>small { color:#ad3d2a; }
+.admin-gallery-dropzone>svg { color:var(--orange); }
+.admin-gallery-dropzone>strong { color:#32332f; font-size:15px; }
+.admin-gallery-dropzone>span,.admin-product-form .admin-image-fieldset>p { color:#757670; font-size:12px; }
+.admin-gallery-dropzone .admin-image-select { margin-top:5px; }
+.admin-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:15px; }
+.admin-gallery-item { position:relative; min-width:0; overflow:hidden; border:1px solid #e0dfd9; border-radius:6px; background:#fff; cursor:grab; }
+.admin-gallery-item.is-primary { border-color:var(--orange); box-shadow:0 0 0 1px var(--orange); }
+.admin-gallery-item.is-dragging { opacity:.55; }
+.admin-gallery-item>img { display:block; width:100%; aspect-ratio:1/1; object-fit:contain; background:#f1f0ec; }
+.admin-gallery-order,.admin-gallery-primary { position:absolute; top:7px; display:grid; min-width:25px; height:25px; place-items:center; border-radius:4px; background:#282925eF; color:white; font-size:11px; font-weight:700; }
+.admin-gallery-order { left:7px; }
+.admin-gallery-primary { right:7px; padding-inline:7px; background:var(--orange); }
+.admin-gallery-item-controls { display:flex; gap:4px; padding:7px; }
+.admin-gallery-item-controls button { flex:1; min-height:31px; padding:4px 6px; border:1px solid #e4e3de; border-radius:4px; background:#fff; color:#3f403b; font:inherit; font-size:10px; cursor:pointer; }
+.admin-gallery-item-controls button:hover { border-color:var(--orange); }
+.admin-gallery-item-controls button.is-remove { color:#a23d2b; }
+.admin-gallery-item>small { display:block; padding:0 8px 8px; overflow:hidden; color:#74756f; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.admin-gallery-empty { padding:20px; border:1px solid #ebeae5; color:#74756f; text-align:center; font-size:13px; }
+.admin-product-identity,.admin-product-card-identity { display:flex; align-items:center; gap:11px; }
+.admin-product-identity>img,.admin-product-card-identity>img,.admin-product-thumb-fallback { display:grid; flex:none; width:50px; height:50px; place-items:center; overflow:hidden; border-radius:4px; background:#efeee9; object-fit:cover; }
+.admin-product-thumb-fallback { color:var(--orange); font:700 17px "Manrope",sans-serif; }
+.admin-product-identity>div>strong,.admin-product-identity>div>small,.admin-product-card-identity>div>strong,.admin-product-card-identity>div>small { display:block; }
+.admin-product-identity>div>small,.admin-product-card-identity>div>small { margin-top:4px; color:#777872; font-size:11px; }
+.admin-product-card-identity { min-width:0; }
+.admin-product-card-identity>div { min-width:0; }
+.admin-product-card-identity>div>strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:760px) {
+  .category-featured { padding-block:7px 17px; }
+  .category-featured-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .category-feature-card { min-height:122px; }
+  .category-feature-name { padding:11px; font-size:13px; }
+  .product-gallery-stage { width:100%; max-height:none; }
+  .product-gallery-thumbs button { width:57px; height:57px; }
+  .detail-product-copy .detail-lede { font-size:15px; }
+  .detail-description-panel,.detail-faq { margin-top:35px; }
+  .related-products { padding-block:8px 35px; }
+  .related-products-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .related-products-heading { align-items:flex-start; }
+  .related-products-heading>a { flex:none; margin-top:20px; font-size:11px; }
+}
 @media(max-width:1200px) {
   .catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .catalog-page-head::after { display:none; }
@@ -1193,3 +1311,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outlin
   .catalog-grid .product-card { grid-template-columns:92px minmax(0,1fr); column-gap:9px; }
   .catalog-grid .product-info h3 { font-size:16px; }
 }
+
+/* Private ZENT Billing workspace */
+.billing-app { min-height:100vh; background:#f3f4f6; color:#202124; font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif; }
+.billing-header { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; padding:13px clamp(16px,4vw,54px); border-bottom:1px solid #e3e5e8; background:#202124; color:white; }
+.billing-brand { display:flex; align-items:center; gap:11px; }.billing-brand>div { display:grid; }.billing-brand strong { font-size:16px; }.billing-brand small { color:#c9cbd0; font-size:11px; }
+.billing-mark { display:grid; width:38px; height:38px; place-items:center; border:2px solid #f47721; border-radius:10px; color:#f47721; font-size:20px; font-weight:900; }
+.billing-nav { display:flex; gap:5px; padding:10px clamp(12px,4vw,54px); overflow:auto; border-bottom:1px solid #e4e5e7; background:white; }
+.billing-nav button,.billing-quiet { display:inline-flex; min-height:37px; align-items:center; justify-content:center; gap:7px; padding:0 11px; border:1px solid transparent; border-radius:8px; background:transparent; color:#51545a; font:inherit; font-size:12px; white-space:nowrap; cursor:pointer; }
+.billing-nav button.active { border-color:#ffd0ad; background:#fff2e9; color:#ad4e12; font-weight:750; }.billing-quiet:hover,.billing-nav button:hover { background:#f4f4f4; }.billing-header .billing-quiet { color:white; }
+.billing-content { width:min(1380px,100%); margin:auto; padding:26px clamp(14px,3vw,38px) 55px; }.billing-heading,.billing-inline,.billing-order-head { display:flex; align-items:center; justify-content:space-between; gap:14px; }.billing-heading { margin-bottom:18px; }.billing-heading h1 { margin:0; font-size:clamp(25px,3vw,34px); letter-spacing:-.04em; }.billing-eyebrow { margin:0 0 4px; color:#a85219; font-size:10px; font-weight:800; letter-spacing:.12em; }.billing-notice { display:flex; justify-content:space-between; padding:10px 13px; border:1px solid #f4c5a1; border-radius:9px; background:#fff7f0; color:#79431d; }.billing-notice button { border:0; background:none; font-size:18px; cursor:pointer; }
+.billing-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:17px; }.billing-card,.billing-panel { border:1px solid #e3e5e8; border-radius:13px; background:white; box-shadow:0 5px 20px #151a2010; }.billing-card { display:grid; gap:6px; padding:16px; }.billing-card span,.billing-muted { color:#6b7078; font-size:12px; }.billing-card strong { font-size:22px; letter-spacing:-.03em; }.billing-panel { min-width:0; padding:18px; }.billing-panel h2 { margin:0 0 14px; font-size:17px; }.billing-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:15px; align-items:start; }.billing-form-grid,.billing-price-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }.billing-field { display:grid; gap:5px; margin-bottom:12px; color:#545962; font-size:11px; font-weight:700; }.billing-field input,.billing-field select,.billing-list-row input,.billing-order input,.billing-price input { width:100%; min-width:0; min-height:39px; padding:8px 10px; border:1px solid #d9dce0; border-radius:7px; background:white; color:#202124; font:inherit; font-size:13px; }.billing-field input:focus,.billing-field select:focus { outline:2px solid #f4772144; border-color:#f47721; }.billing-primary,.billing-secondary { min-height:39px; padding:8px 12px; border:0; border-radius:8px; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }.billing-primary { background:#f47721; color:white; }.billing-primary:hover { background:#d95f12; }.billing-secondary { border:1px solid #dfe1e4; background:#f8f8f9; color:#30343a; }.billing-primary:disabled { opacity:.5; cursor:not-allowed; }.billing-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }.billing-note { margin:10px 0; padding:10px; border-radius:8px; background:#fff5eb; color:#894c20; font-size:11px; }.billing-product-ref { display:flex; align-items:center; gap:10px; margin-bottom:12px; color:#595d64; font-size:12px; }.billing-product-ref img { width:46px; height:46px; border-radius:7px; object-fit:cover; }.billing-price { display:grid; gap:5px; padding:12px; border:1px solid #e4e5e7; border-radius:10px; }.billing-price strong { color:#a64910; font-size:20px; }.billing-price span { font-weight:750; }.billing-price small { color:#72767d; font-size:10px; }.billing-totals { margin:16px 0; padding:12px; border-radius:9px; background:#25282d; color:white; }.billing-totals div { display:flex; justify-content:space-between; gap:10px; padding:5px 0; }.billing-totals dt { color:#d5d7dc; }.billing-totals dd { margin:0; font-weight:750; }.billing-list { display:grid; gap:10px; }.billing-order { display:grid; gap:8px; padding:13px 0; border-bottom:1px solid #eaebed; }.billing-order-head small,.billing-list-row small { display:block; margin-top:4px; color:#787d84; font-size:10px; }.billing-order-head b { font-size:16px; }.billing-order-meta { display:flex; flex-wrap:wrap; gap:14px; color:#686d74; font-size:11px; }.billing-order .billing-inline input { max-width:175px; }.billing-list-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #eceef0; }.billing-list-row>div { min-width:0; }.billing-inline { margin-bottom:12px; }.billing-inline .billing-field { flex:1; margin:0; }.billing-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.billing-service { display:grid; gap:5px; padding:12px; border:1px solid #e2e4e7; border-radius:9px; background:white; text-align:left; cursor:pointer; }.billing-service:hover { border-color:#f47721; background:#fffaf6; }.billing-service small { color:#777c82; }.billing-service b { color:#aa4d12; }.billing-footer { padding:18px; color:#848890; font-size:10px; text-align:center; }.billing-state,.billing-login { display:grid; min-height:100vh; place-content:center; padding:20px; background:#f4f5f7; }.billing-login-card { width:min(410px,calc(100vw - 32px)); padding:30px; border:1px solid #e3e5e8; border-radius:16px; background:white; box-shadow:0 10px 32px #17191f12; }.billing-login-card h1 { margin:8px 0; }.billing-login-card p { color:#656a71; font-size:13px; }.billing-login-card .billing-primary { width:100%; margin-top:12px; }.billing-error { color:#b42318!important; }
+@media(max-width:800px) { .billing-columns { grid-template-columns:1fr; }.billing-nav { position:sticky; top:64px; z-index:4; }.billing-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }.billing-inline { align-items:stretch; flex-direction:column; }.billing-list-row { flex-wrap:wrap; }.billing-list-row input { flex:1 1 130px; } }
+@media(max-width:480px) { .billing-cards { grid-template-columns:1fr 1fr; gap:8px; }.billing-card { padding:12px; }.billing-card strong { font-size:18px; }.billing-form-grid,.billing-price-grid { grid-template-columns:1fr 1fr; gap:8px; }.billing-content { padding-top:18px; }.billing-panel { padding:14px; }.billing-nav button { padding-inline:9px; }.billing-order-head { align-items:flex-start; }.billing-service-grid { grid-template-columns:1fr; } }
+.billing-sales { display:grid; gap:13px; }.billing-sales-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; }.billing-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; padding:12px; border:1px solid #e3e5e8; border-radius:10px; background:#fff; }.billing-filters label { display:grid; gap:4px; color:#5d626a; font-size:10px; font-weight:700; }.billing-filters input,.billing-filters select { min-height:36px; padding:6px 8px; border:1px solid #d9dce0; border-radius:7px; font:inherit; }.billing-table-wrap { width:100%; overflow:auto; border:1px solid #e1e3e6; border-radius:11px; background:white; }.billing-sales-table { width:100%; min-width:1040px; border-collapse:collapse; font-size:11px; }.billing-sales-table th { position:sticky; top:0; padding:11px 9px; background:#292b30; color:#fff; font-size:10px; text-align:left; white-space:nowrap; }.billing-sales-table td { max-width:230px; padding:10px 9px; border-bottom:1px solid #eceef0; vertical-align:top; }.billing-sales-table tbody tr { cursor:pointer; }.billing-sales-table tbody tr:hover { background:#fff8f2; }.billing-sales-table td small { display:block; margin-top:3px; color:#737982; font-size:9px; }.billing-status-pill { display:inline-block; padding:3px 7px; border-radius:999px; background:#fff0e6; color:#a74d15; font-size:9px; font-weight:750; }.billing-empty { padding:28px!important; color:#737982; text-align:center; }.billing-detail-backdrop { position:fixed; z-index:20; inset:0; display:grid; place-items:center; padding:18px; overflow:auto; background:#17191f77; }.billing-sale-form,.billing-detail-card { position:relative; width:min(880px,100%); max-height:min(94vh,1000px); padding:22px; overflow:auto; border:1px solid #e2e4e7; border-radius:15px; background:#fff; box-shadow:0 18px 60px #0b0d1240; }.billing-detail-card { width:min(900px,100%); }.billing-sale-form h2,.billing-detail-card h2 { margin:0 0 14px; }.billing-detail-close { position:absolute; top:13px; right:14px; width:34px; height:34px; border:1px solid #e0e2e5; border-radius:50%; background:white; font-size:20px; cursor:pointer; }.billing-sale-line { display:grid; grid-template-columns:minmax(170px,2fr) repeat(3,minmax(80px,.8fr)) auto auto; align-items:end; gap:8px; padding:9px; border:1px solid #e8e9eb; border-radius:9px; }.billing-sale-line .billing-field { margin:0; }.billing-sale-line>strong { padding-bottom:11px; font-size:12px; }.billing-remove-line { width:32px; height:36px; border:0; border-radius:7px; background:#fff0ef; color:#b42318; font-size:19px; cursor:pointer; }.billing-sale-money { margin-top:14px; }.billing-sale-summary { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:13px; border-radius:9px; background:#25282d; color:white; }.billing-check { display:flex; align-items:center; gap:8px; margin:14px 0; color:#51565e; font-size:12px; }.billing-check input { width:16px; height:16px; }.billing-product-lookup { position:relative; }.billing-autocomplete { position:absolute; z-index:8; top:100%; left:0; right:0; max-height:280px; overflow:auto; border:1px solid #dedfe2; border-radius:8px; background:white; box-shadow:0 8px 24px #1b1b1b1c; }.billing-autocomplete button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border:0; border-bottom:1px solid #eceef0; background:white; text-align:left; cursor:pointer; }.billing-autocomplete button:hover { background:#fff6ee; }.billing-autocomplete span { color:#a74d15; white-space:nowrap; }.billing-paste-box { margin:12px 0 16px; padding:12px; border:1px dashed #e3b18c; border-radius:10px; background:#fff9f4; }.billing-paste-box textarea { width:100%; margin:8px 0; padding:9px; border:1px solid #dfdfe1; border-radius:7px; font:11px/1.45 ui-monospace,monospace; }.billing-audit-row { padding:8px; border-radius:7px; background:#f5f6f7; color:#555b63; font-size:10px; overflow-wrap:anywhere; }.billing-fund-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; border-bottom:1px solid #eceef0; }.billing-fund-row small { display:block; margin-top:4px; color:#777c84; font-size:10px; }.billing-inflow { color:#16834a; }.billing-outflow { color:#b42318; }
+@media(max-width:700px) { .billing-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.billing-sales-toolbar { align-items:stretch; flex-direction:column; }.billing-sale-line { grid-template-columns:repeat(2,minmax(0,1fr)); }.billing-sale-line>strong { align-self:center; }.billing-detail-backdrop { display:block; padding:8px; }.billing-sale-form,.billing-detail-card { max-height:none; min-height:calc(100vh - 16px); padding:17px 13px; }.billing-fund-row { align-items:flex-start; }.billing-fund-row b { white-space:nowrap; } }

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Menu, MessageCircle, ShoppingCart, X } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, Menu, MessageCircle, ShoppingCart, X } from 'lucide-react'
 import { Brand } from './Brand'
 import { getWhatsAppLink, hasDirectWhatsAppNumber } from '../../services/contact'
 import { useCart } from '../../contexts/CartContext'
@@ -8,7 +8,7 @@ import { CartPanel } from '../CartPanel'
 
 export function SiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { itemCount, openCart } = useCart()
+  const { itemCount, openCart, toastMessage, dismissToast } = useCart()
   const { pathname, hash } = useLocation()
   const isPrintsArea = pathname.startsWith('/3dprints')
   const whatsappLink = getWhatsAppLink('Hola, quiero información sobre ZENT 3D Prints.')
@@ -49,6 +49,7 @@ export function SiteLayout() {
       </header>
       <main id="contenido"><Outlet /></main>
       {isPrintsArea && <CartPanel />}
+      {isPrintsArea && toastMessage && <div className="store-toast" role="status" aria-live="polite"><CheckCircle2 size={19} aria-hidden="true" /><span>{toastMessage}</span><button type="button" aria-label="Cerrar confirmación" onClick={dismissToast}>×</button></div>}
       {isPrintsArea ? (
         <footer className="site-footer store-footer">
           <div className="store-footer-brand"><Brand /><p>Ideas que toman forma.<br />Objetos hechos para tu día a día.</p></div>

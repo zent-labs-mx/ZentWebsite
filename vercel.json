@@ -1,3 +1,4 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "devCommand": "npm run dev -- --port $PORT",
+  "rewrites": [{ "source": "/:path((?!api/).*)", "destination": "/index.html" }]
 }

@@ -29,7 +29,7 @@ import type { Product, ProductCounts, ProductInput, ProductStatus } from '../typ
 
 const COLLECTION = 'products'
 export const PRODUCT_PAGE_SIZE = 30
-export const PUBLIC_PRODUCT_PAGE_SIZE = 40
+export const PUBLIC_PRODUCT_PAGE_SIZE = 16
 export type ProductCursor = QueryDocumentSnapshot<DocumentData> | null
 
 export interface ProductFilters {
@@ -79,7 +79,7 @@ function database() {
   return firestoreDb
 }
 
-/** Reserve a Firestore ID locally before uploading its optional ImageKit image. */
+/** Reserve a Firestore ID locally before uploading its optional R2 image. */
 export function createProductId(): string {
   return doc(collection(database(), COLLECTION)).id
 }
@@ -110,6 +110,23 @@ function dateFrom(value: unknown): Date | null {
 function mapProduct(id: string, data: DocumentData): Product {
   const status: ProductStatus = data.status === 'published' || data.status === 'hidden' ? data.status : 'draft'
   const saleType = data.saleType === 'quote' ? 'quote' : 'fixed'
+  const savedImages = Array.isArray(data.images) ? data.images.flatMap((image, order) => {
+    if (!image || typeof image !== 'object' || typeof image.url !== 'string') return []
+    return [{
+      id: typeof image.id === 'string' ? image.id : image.url,
+      url: image.url,
+      objectKey: typeof image.objectKey === 'string' ? image.objectKey : undefined,
+      originalName: typeof image.originalName === 'string' ? image.originalName : undefined,
+      width: typeof image.width === 'number' ? image.width : undefined,
+      height: typeof image.height === 'number' ? image.height : undefined,
+      sizeBytes: typeof image.sizeBytes === 'number' ? image.sizeBytes : undefined,
+      format: typeof image.format === 'string' ? image.format : undefined,
+      order: typeof image.order === 'number' ? image.order : order,
+      isPrimary: image.isPrimary === true,
+    }]
+  }) : []
+  const legacyUrls = [...new Set([data.imageUrl, ...(Array.isArray(data.gallery) ? data.gallery : [])].filter((url): url is string => typeof url === 'string'))]
+  const images = savedImages.length ? savedImages : legacyUrls.map((url, order) => ({ id: url, url, order, isPrimary: order === 0 }))
   return {
     id,
     name: typeof data.name === 'string' ? data.name : '',
@@ -131,6 +148,7 @@ function mapProduct(id: string, data: DocumentData): Product {
     customizationNote: typeof data.customizationNote === 'string' ? data.customizationNote : undefined,
     imageUrl: typeof data.imageUrl === 'string' ? data.imageUrl : undefined,
     gallery: Array.isArray(data.gallery) ? data.gallery.filter((item): item is string => typeof item === 'string') : [],
+    images,
     createdAt: dateFrom(data.createdAt),
     updatedAt: dateFrom(data.updatedAt),
   }
@@ -209,6 +227,20 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
   return result ? mapProduct(result.id, result.data()) : null
 }
 
+/** Read the same published ordering as the storefront, then choose matching and featured products without requiring a new composite index. */
+export async function getRelatedPublishedProducts(product: Product, count = 4): Promise<Product[]> {
+  const db = database()
+  const pool = await getDocs(query(
+    collection(db, COLLECTION),
+    where('status', '==', 'published'),
+    orderBy('sortOrder', 'asc'), orderBy('name', 'asc'), limit(60),
+  ))
+  const candidates = pool.docs.filter((item) => item.id !== product.id).map((item) => mapProduct(item.id, item.data()))
+  const sameCategory = candidates.filter((item) => item.categoryId === product.categoryId)
+  const featured = candidates.filter((item) => item.featured && item.categoryId !== product.categoryId)
+  return [...sameCategory, ...featured].slice(0, count)
+}
+
 export async function getAdminProduct(id: string): Promise<Product | null> {
   const snapshot = await getDocFromServer(doc(database(), COLLECTION, id))
   return snapshot.exists() ? mapProduct(snapshot.id, snapshot.data()) : null
@@ -275,10 +307,24 @@ export function buildProductData(input: ProductInput, forUpdate: boolean) {
   else if (forUpdate) data.stock = deleteField()
   if (input.customizationNote.trim()) data.customizationNote = input.customizationNote.trim()
   else if (forUpdate) data.customizationNote = deleteField()
-  if (typeof input.imageUrl === 'string' && input.imageUrl.trim()) data.imageUrl = input.imageUrl.trim()
-  const gallery = input.gallery?.map((url) => url.trim()).filter(Boolean) ?? []
-  if (gallery.length) data.gallery = gallery
-  else if (input.gallery !== undefined && forUpdate) data.gallery = deleteField()
+  if (input.images) {
+    const normalizedImages = input.images.map((image, order) => ({ ...image, order, isPrimary: order === 0 }))
+    const primary = normalizedImages[0]
+    if (primary) {
+      data.imageUrl = primary.url
+      data.gallery = normalizedImages.slice(1).map((image) => image.url)
+      data.images = normalizedImages
+    } else if (forUpdate) {
+      data.imageUrl = deleteField()
+      data.gallery = deleteField()
+      data.images = deleteField()
+    }
+  } else {
+    if (typeof input.imageUrl === 'string' && input.imageUrl.trim()) data.imageUrl = input.imageUrl.trim()
+    const gallery = input.gallery?.map((url) => url.trim()).filter(Boolean) ?? []
+    if (gallery.length) data.gallery = gallery
+    else if (input.gallery !== undefined && forUpdate) data.gallery = deleteField()
+  }
   return data
 }
 

@@ -1,8 +1,9 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { productCategories } from '../data/categories'
 import { firestoreDb } from './firebase'
+import type { ProductImageAsset } from '../types/product'
 
-export interface ProductCategory { id: string; label: string; active: boolean; sortOrder: number }
+export interface ProductCategory { id: string; label: string; description?: string; active: boolean; featured: boolean; sortOrder: number; coverImage?: ProductImageAsset }
 const COLLECTION = 'categories'
 const PRODUCTS = 'products'
 
@@ -20,10 +21,16 @@ export async function getCategories(options: { includeInactive?: boolean } = {})
   try {
     const snapshot = await getDocs(query(collection(database(), COLLECTION), orderBy('sortOrder', 'asc')))
     categories = snapshot.empty
-      ? productCategories.map((category, index) => ({ ...category, active: true, sortOrder: index }))
-      : snapshot.docs.map((item) => ({ id: item.id, label: String(item.data().label ?? item.id), active: item.data().active !== false, sortOrder: Number(item.data().sortOrder ?? 0) }))
+      ? productCategories.map((category, index) => ({ ...category, active: true, featured: true, sortOrder: index }))
+      : snapshot.docs.map((item) => {
+        const data = item.data()
+        const cover = data.coverImage && typeof data.coverImage === 'object' && typeof data.coverImage.url === 'string'
+          ? { ...data.coverImage, id: String(data.coverImage.id ?? data.coverImage.url), order: 0, isPrimary: true } as ProductImageAsset
+          : typeof data.coverImageUrl === 'string' ? { id: data.coverImageUrl, url: data.coverImageUrl, order: 0, isPrimary: true } : undefined
+        return { id: item.id, label: String(data.label ?? item.id), description: typeof data.description === 'string' ? data.description : undefined, active: data.active !== false, featured: data.featured !== false, sortOrder: Number(data.sortOrder ?? 0), coverImage: cover }
+      })
   } catch {
-    categories = productCategories.map((category, index) => ({ ...category, active: true, sortOrder: index }))
+    categories = productCategories.map((category, index) => ({ ...category, active: true, featured: true, sortOrder: index }))
   }
   return options.includeInactive ? categories : categories.filter((category) => category.active)
 }
@@ -39,7 +46,7 @@ async function seedCategoriesIfNeeded(db: NonNullable<typeof firestoreDb>) {
   }
 }
 
-export async function saveCategory(category: { id?: string; previousId?: string; label: string; active: boolean; sortOrder: number }): Promise<void> {
+export async function saveCategory(category: { id?: string; previousId?: string; label: string; description?: string; active: boolean; featured?: boolean; sortOrder: number; coverImage?: ProductImageAsset | null }): Promise<void> {
   const db = database()
   await seedCategoriesIfNeeded(db)
   const id = category.id ?? categoryIdFromLabel(category.label)
@@ -53,7 +60,8 @@ export async function saveCategory(category: { id?: string; previousId?: string;
   }
   if (isNewId) {
     await setDoc(doc(db, COLLECTION, id), {
-      label: category.label.trim(), active: category.active, sortOrder: category.sortOrder,
+      label: category.label.trim(), description: category.description?.trim() ?? '', active: category.active, featured: category.featured !== false, sortOrder: category.sortOrder,
+      ...(category.coverImage !== undefined ? { coverImage: category.coverImage } : {}),
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     })
     return
@@ -63,7 +71,8 @@ export async function saveCategory(category: { id?: string; previousId?: string;
     const oldCategory = await getDoc(doc(db, COLLECTION, previousId))
     if (!oldCategory.exists()) throw new Error('La categoría original ya no existe. Recarga la página.')
     await setDoc(doc(db, COLLECTION, id), {
-      label: category.label.trim(), active: category.active, sortOrder: category.sortOrder,
+      label: category.label.trim(), description: category.description?.trim() ?? '', active: category.active, featured: category.featured !== false, sortOrder: category.sortOrder,
+      ...(category.coverImage !== undefined ? { coverImage: category.coverImage } : {}),
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     })
     const products = await getDocs(query(collection(db, PRODUCTS), where('categoryId', '==', previousId)))
@@ -77,7 +86,8 @@ export async function saveCategory(category: { id?: string; previousId?: string;
   }
 
   await updateDoc(doc(db, COLLECTION, id), {
-    label: category.label.trim(), active: category.active, sortOrder: category.sortOrder, updatedAt: serverTimestamp(),
+      label: category.label.trim(), description: category.description?.trim() ?? '', active: category.active, featured: category.featured !== false, sortOrder: category.sortOrder,
+      ...(category.coverImage !== undefined ? { coverImage: category.coverImage } : {}), updatedAt: serverTimestamp(),
   })
 }
 

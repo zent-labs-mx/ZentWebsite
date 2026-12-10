@@ -82,9 +82,9 @@ async function run() {
   await seedDocument('products', `published-${suffix}`, { name: 'Pieza publicada', status: 'published' })
   await seedDocument('products', `draft-${suffix}`, { name: 'Borrador privado', status: 'draft' })
 
-  assertDenied(await request(`${firestoreBase}/documents/admins/${admin.uid}`, { token: admin.token }), 'UID distinto al propietario no lee su autorización aunque tenga role admin')
+  assertAllowed(await request(`${firestoreBase}/documents/admins/${admin.uid}`, { token: admin.token }), 'Administrador consulta su documento de rol')
   assertDenied(await request(`${firestoreBase}/documents/admins/${admin.uid}`, { token: member.token }), 'Usuario no lee autorización ajena')
-  assertDenied(await request(`${firestoreBase}/documents/admins/${member.uid}`, { token: member.token }), 'Usuario sin UID de propietario no lee autorización')
+  assertAllowed(await request(`${firestoreBase}/documents/admins/${member.uid}`, { token: member.token }), 'Usuario consulta su propio documento de rol')
   assertDenied(await request(`${firestoreBase}/documents/admins`, { token: admin.token }), 'Cliente no lista documentos de autorización')
   assertDenied(await request(`${firestoreBase}/documents/admins/${member.uid}`, { method: 'PATCH', token: member.token, body: { fields: typedFields({ role: 'admin' }) } }), 'Cliente no se concede rol')
   assertDenied(await request(`${firestoreBase}/documents/admins/${member.uid}`, { method: 'DELETE', token: member.token }), 'Cliente no borra su permiso')
@@ -108,12 +108,19 @@ async function run() {
   assertDenied(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'DELETE' }), 'Visitante no elimina productos')
   assertDenied(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'PATCH', token: member.token, body: { fields: typedFields({ status: 'hidden' }) } }), 'Usuario sin rol no edita productos')
   assertDenied(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'DELETE', token: member.token }), 'Usuario sin rol no elimina productos')
-  assertDenied(await commitProduct(admin.token, productId, product, true), 'Cuenta distinta al UID autorizado no crea producto aunque tenga role admin')
-  assertDenied(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'PATCH', token: admin.token, body: { fields: typedFields({ status: 'hidden' }) } }), 'Cuenta distinta al UID autorizado no edita producto aunque tenga role admin')
-  assertDenied(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'DELETE', token: admin.token }), 'Cuenta distinta al UID autorizado no elimina producto aunque tenga role admin')
+  assertAllowed(await commitProduct(admin.token, productId, product, true), 'Administrador con rol crea producto en panel administrativo')
+  assertAllowed(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'PATCH', token: admin.token, body: { fields: typedFields({ status: 'hidden' }) } }), 'Administrador con rol edita producto en panel administrativo')
+  assertAllowed(await request(`${firestoreBase}/documents/products/published-${suffix}`, { method: 'DELETE', token: admin.token }), 'Administrador con rol puede eliminar desde el panel de tienda')
+  await seedDocument('billingOrders', `private-${suffix}`, { amount: 123 })
+  assertDenied(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, {}), 'Visitante no lee pedidos de Billing')
+  assertDenied(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, { token: member.token }), 'Usuario sin rol no lee pedidos de Billing')
+  assertAllowed(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, { token: admin.token }), 'Administrador con rol consulta pedidos de Billing')
+  assertDenied(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, { method: 'PATCH', body: { fields: typedFields({ amount: 999 }) } }), 'Visitante no modifica pedidos de Billing')
+  assertDenied(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, { method: 'PATCH', token: member.token, body: { fields: typedFields({ amount: 999 }) } }), 'Usuario sin rol no modifica pedidos de Billing')
+  assertAllowed(await request(`${firestoreBase}/documents/billingOrders/private-${suffix}`, { method: 'PATCH', token: admin.token, body: { fields: typedFields({ amount: 456 }) } }), 'Administrador con rol modifica pedidos de Billing')
   assertDenied(await request(`${firestoreBase}/documents/private/example`, { token: admin.token }), 'Colección privada no declarada permanece bloqueada')
 
-  console.log('Firestore rules emulator checks passed: 21 authorization/read/write assertions; a real owner-account write still requires a Firebase Console smoke test.')
+  console.log('Firestore rules emulator checks passed: 27 authorization/read/write assertions; a real owner-account write still requires a Firebase Console smoke test.')
 }
 
 run().catch((error) => {

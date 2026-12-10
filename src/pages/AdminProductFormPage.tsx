@@ -3,8 +3,10 @@ import { ArrowLeft, ImagePlus, LoaderCircle, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getCategories, type ProductCategory } from '../services/categories'
 import { createProductId, getAdminProduct, saveNewProductAtId, saveProduct } from '../services/products'
-import { isDisplayableProductImage, isImageKitProductUrl, productImageErrorMessage, uploadProductImage, validateProductImage } from '../services/productImages'
-import type { Product, ProductInput, ProductSaleType, ProductStatus } from '../types/product'
+import { deleteProductImageObject, productImageErrorMessage, uploadProductImage, validateProductImage } from '../services/productImages'
+import type { Product, ProductImageAsset, ProductInput, ProductSaleType, ProductStatus } from '../types/product'
+
+interface DraftImage extends ProductImageAsset { file?: File }
 
 interface FormValues {
   name: string
@@ -86,11 +88,13 @@ export function AdminProductFormPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [slugWasEdited, setSlugWasEdited] = useState(false)
-  const [selectedImage, setSelectedImage] = useState<File | null>(null)
-  const [localImagePreview, setLocalImagePreview] = useState<string | null>(null)
+  const [images, setImages] = useState<DraftImage[]>([])
+  const [imagesToDelete, setImagesToDelete] = useState<string[]>([])
+  const [draggingImage, setDraggingImage] = useState<number | null>(null)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [categories, setCategories] = useState<ProductCategory[]>([])
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const previewUrlsRef = useRef<string[]>([])
 
   useEffect(() => {
     if (errorMessage) errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -109,6 +113,7 @@ export function AdminProductFormPage() {
       } else {
         setProduct(loadedProduct)
         setForm(formFromProduct(loadedProduct))
+        setImages(loadedProduct.images)
         setSlugWasEdited(true)
       }
     }).catch(() => {
@@ -119,15 +124,7 @@ export function AdminProductFormPage() {
     return () => { cancelled = true }
   }, [productId])
 
-  useEffect(() => {
-    if (!selectedImage) {
-      setLocalImagePreview(null)
-      return
-    }
-    const preview = URL.createObjectURL(selectedImage)
-    setLocalImagePreview(preview)
-    return () => URL.revokeObjectURL(preview)
-  }, [selectedImage])
+  useEffect(() => () => { previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)) }, [])
 
   const heading = useMemo(() => isNew ? 'Nuevo producto' : product?.name ?? 'Editar producto', [isNew, product?.name])
 
@@ -136,25 +133,44 @@ export function AdminProductFormPage() {
   }
 
   function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
+    const files = [...(event.target.files ?? [])]
     event.target.value = ''
-    if (!file) return
-    const imageError = validateProductImage(file)
-    if (imageError) {
-      setSelectedImage(null)
-      setErrorMessage(imageError)
-      return
-    }
-    setErrorMessage('')
-    setUploadProgress(null)
-    update('imageUrl', '')
-    setSelectedImage(file)
+    addImageFiles(files)
   }
 
-  function handleImageUrlChange(value: string) {
-    update('imageUrl', value)
-    setSelectedImage(null)
+  function addImageFiles(files: File[]) {
+    if (!files.length) return
+    const allowed = Math.max(0, 12 - images.length)
+    const accepted: DraftImage[] = []
+    let firstError = ''
+    for (const file of files.slice(0, allowed)) {
+      const imageError = validateProductImage(file)
+      if (imageError) { firstError ||= `${file.name}: ${imageError}`; continue }
+      const url = URL.createObjectURL(file)
+      previewUrlsRef.current.push(url)
+      accepted.push({ id: globalThis.crypto.randomUUID(), url, originalName: file.name, format: file.type.replace('image/', ''), order: images.length + accepted.length, isPrimary: false, file })
+    }
+    setErrorMessage(firstError || (files.length > allowed ? 'La galería admite hasta 12 fotografías.' : ''))
     setUploadProgress(null)
+    setImages((current) => [...current, ...accepted].map((image, order) => ({ ...image, order, isPrimary: order === 0 })))
+  }
+
+  function removeImage(index: number) {
+    const removed = images[index]
+    if (!window.confirm(`¿Quitar la fotografía ${index + 1}${removed.originalName ? ` (${removed.originalName})` : ''} de la galería?`)) return
+    if (removed.file && removed.url.startsWith('blob:')) URL.revokeObjectURL(removed.url)
+    if (removed.objectKey) setImagesToDelete((current) => [...current, removed.objectKey!])
+    setImages((current) => current.filter((_, itemIndex) => itemIndex !== index).map((image, order) => ({ ...image, order, isPrimary: order === 0 })))
+  }
+
+  function reorderImage(from: number, to: number) {
+    if (from === to) return
+    setImages((current) => {
+      const reordered = [...current]
+      const [moved] = reordered.splice(from, 1)
+      reordered.splice(to, 0, moved)
+      return reordered.map((image, order) => ({ ...image, order, isPrimary: order === 0 }))
+    })
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -162,8 +178,8 @@ export function AdminProductFormPage() {
     if (isSaving) return
     setErrorMessage('')
     const validationError = validate(form, confirmedFreePrice, categories, product?.categoryId)
-    if (validationError || (form.imageUrl.trim() !== (product?.imageUrl ?? '') && form.imageUrl.trim() && !isImageKitProductUrl(form.imageUrl.trim()))) {
-      setErrorMessage(validationError ?? 'La URL debe ser HTTPS y pertenecer a https://ik.imagekit.io/gtnqnatrb/.')
+    if (validationError) {
+      setErrorMessage(validationError)
       return
     }
     setIsSaving(true)
@@ -187,17 +203,28 @@ export function AdminProductFormPage() {
       customizationNote: form.customizationNote,
     }
     try {
-      let selectedImageUrl = form.imageUrl.trim()
-      const targetProductId = product?.id ?? (selectedImage ? createProductId() : undefined)
-      if (selectedImage) {
-        selectedImageUrl = await uploadProductImage(targetProductId as string, selectedImage, setUploadProgress)
+      const targetProductId = product?.id ?? createProductId()
+      const savedImages: ProductImageAsset[] = []
+      for (const [index, image] of images.entries()) {
+        if (image.file) {
+          const uploaded = await uploadProductImage(targetProductId, image.file, (percent) => setUploadProgress(Math.round(((index + percent / 100) / Math.max(images.length, 1)) * 100)))
+          savedImages.push({ ...uploaded, order: index, isPrimary: index === 0 })
+        } else {
+          const { file: _file, ...saved } = image
+          savedImages.push({ ...saved, order: index, isPrimary: index === 0 })
+        }
       }
-      if (selectedImageUrl && selectedImageUrl !== product?.imageUrl) input = { ...input, imageUrl: selectedImageUrl }
-      if (!product && selectedImage && targetProductId) await saveNewProductAtId(input, targetProductId)
+      input = { ...input, images: savedImages }
+      if (!product && targetProductId) await saveNewProductAtId(input, targetProductId)
       else await saveProduct(input, product?.id)
-      navigate('/admin/products', { replace: true, state: { notice: selectedImage ? product ? 'Cambios guardados e imagen actualizada.' : 'Producto creado con imagen.' : product ? 'Cambios guardados.' : selectedImageUrl ? 'Producto creado con imagen.' : 'Producto creado.' } })
+      const deleteFailures: string[] = []
+      for (const objectKey of imagesToDelete) {
+        try { await deleteProductImageObject(targetProductId, objectKey) } catch { deleteFailures.push(objectKey) }
+      }
+      const saveNotice = images.some((image) => image.file) ? product ? 'Cambios y galería guardados.' : 'Producto y galería creados.' : product ? 'Cambios guardados.' : 'Producto creado.'
+      navigate('/admin/products', { replace: true, state: { notice: deleteFailures.length ? `${saveNotice} No se pudieron eliminar ${deleteFailures.length} archivo(s) anteriores de R2.` : saveNotice } })
     } catch (error) {
-      setErrorMessage(selectedImage ? productImageErrorMessage(error) : error instanceof Error ? error.message : 'No se pudo guardar el producto. Inténtalo de nuevo.')
+      setErrorMessage(error instanceof Error ? productImageErrorMessage(error) : 'No se pudo guardar el producto. Inténtalo de nuevo.')
     } finally {
       setIsSaving(false)
       setUploadProgress(null)
@@ -212,7 +239,7 @@ export function AdminProductFormPage() {
       <Link to="/admin/products" className="back-link"><ArrowLeft size={16} /> Volver a productos</Link>
       <p className="eyebrow">ZENT / CATÁLOGO</p>
       <h1 id="product-form-heading">{heading}</h1>
-      <p className="admin-dashboard-intro">Guarda la ficha en Firestore. Las imágenes seleccionadas se cargan de forma segura a ImageKit.</p>
+      <p className="admin-dashboard-intro">Guarda la ficha y administra las fotografías desde la galería. Las imágenes nuevas se cargan en Cloudflare R2.</p>
       {errorMessage && <p ref={errorRef} className="admin-form-message" role="alert" tabIndex={-1}>{errorMessage}</p>}
 
       <form className="admin-product-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
@@ -257,21 +284,19 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="admin-image-fieldset" disabled={isSaving}>
-          <legend>Imagen principal</legend>
-          <div className="admin-image-uploader">
-            <div className="admin-image-preview" aria-live="polite">
-              {(localImagePreview || isDisplayableProductImage(form.imageUrl) && form.imageUrl) ? <img src={localImagePreview ?? form.imageUrl} alt={`Vista previa de ${form.name || 'producto'}`} /> : <div><ImagePlus size={26} /><span>Sin imagen de producto</span></div>}
-            </div>
-            <div className="admin-image-controls">
-              <label className="admin-image-select"><ImagePlus size={17} />{selectedImage ? 'Elegir otra imagen' : product?.imageUrl ? 'Reemplazar imagen' : 'Seleccionar imagen'}<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={handleImageSelection} /></label>
-              <label className="admin-field admin-image-url"><span>O pega una URL existente de ImageKit</span><input type="url" inputMode="url" value={form.imageUrl} onChange={(event) => handleImageUrlChange(event.target.value)} placeholder="https://ik.imagekit.io/gtnqnatrb/imagen.png" /></label>
-              <p>JPG, PNG o WebP · máximo 5 MB. La imagen se sube al guardar. También puedes pegar una URL ImageKit completa, sin volver a cargarla.</p>
-              {product?.imageUrl?.startsWith('gs://') && <p role="status">Este producto aún conserva una referencia antigua de Firebase Storage. Se dejará intacta hasta que indiques una URL ImageKit o cargues una imagen nueva.</p>}
-              {product?.imageUrl && product.imageUrl !== form.imageUrl && <p>La imagen anterior permanecerá en su almacenamiento; este formulario no elimina archivos.</p>}
-              {selectedImage && <p className="admin-image-file-name">{selectedImage.name} · {(selectedImage.size / 1024 / 1024).toFixed(2)} MB</p>}
-              {uploadProgress !== null && <div className="admin-upload-progress"><label htmlFor="image-upload-progress">Subiendo imagen · {uploadProgress}%</label><progress id="image-upload-progress" max="100" value={uploadProgress} /></div>}
-            </div>
+          <legend>Galería de imágenes</legend>
+          <div className="admin-gallery-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); addImageFiles([...event.dataTransfer.files]) }}>
+            <ImagePlus size={22} /><strong>Arrastra fotografías aquí</strong><span>o selecciona varias desde tu computadora · JPG, PNG o WebP · máximo 5 MB por imagen</span>
+            <label className="admin-image-select">Seleccionar fotografías<input type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={handleImageSelection} /></label>
           </div>
+          {images.length > 0 ? <div className="admin-gallery-grid">{images.map((image, index) => <article className={`admin-gallery-item${index === 0 ? ' is-primary' : ''}${draggingImage === index ? ' is-dragging' : ''}`} key={image.id} draggable onDragStart={() => setDraggingImage(index)} onDragEnd={() => setDraggingImage(null)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (draggingImage !== null) reorderImage(draggingImage, index); setDraggingImage(null) }}>
+            <img src={image.url} alt={`Vista previa de ${form.name || 'producto'}, fotografía ${index + 1}`} loading="lazy" decoding="async" />
+            <span className="admin-gallery-order">{index + 1}</span>{index === 0 && <span className="admin-gallery-primary">Principal</span>}
+            <div className="admin-gallery-item-controls">{index > 0 && <button type="button" onClick={() => reorderImage(index, 0)}>Hacer principal</button>}<button type="button" className="is-remove" onClick={() => removeImage(index)} aria-label={`Eliminar fotografía ${index + 1}`}>Eliminar</button></div>
+            <small title={image.originalName}>{image.originalName || image.url.split('/').at(-1)}</small>
+          </article>)}</div> : <p className="admin-gallery-empty">Aún no hay fotografías. Agrega una para que aparezca en el catálogo.</p>}
+          {uploadProgress !== null && <div className="admin-upload-progress"><label htmlFor="image-upload-progress">Subiendo galería · {uploadProgress}%</label><progress id="image-upload-progress" max="100" value={uploadProgress} /></div>}
+          <p>La primera imagen será la portada. Arrastra las miniaturas para cambiar el orden. Puedes añadir hasta 12 fotografías por producto.</p>
         </fieldset>
         <div className="admin-form-actions"><Link to="/admin/products" className="admin-cancel-link">Cancelar</Link><button className="button button-dark" type="submit" disabled={isSaving}>{isSaving ? <><LoaderCircle className="admin-spinner" size={17} /> Guardando…</> : <><Save size={17} /> {form.status === 'draft' ? 'Guardar borrador' : 'Guardar producto'}</>}</button></div>
       </form>
